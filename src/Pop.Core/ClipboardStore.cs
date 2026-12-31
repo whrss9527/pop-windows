@@ -238,18 +238,24 @@ public sealed class ClipboardStore : IDisposable
                 parameters.Add(("$kind", KindName(selectedKind)));
             }
             if (pinnedOnly) conditions.Add("pinned = 1");
-            if (keyword.Length > 0)
+            if (_connection is null || limit <= 0) return [];
+            var term = ClipboardSearch.Create(keyword);
+            if (term is null && keyword.Length > 0)
             {
-                // LIKE 遇到零字符会截断。没有英文字母时不必为每条记录生成小写副本。
+                // 超长查询仍交给 SQLite，避免按用户输入大小分配栈空间。instr 不会被零字符截断。
                 conditions.Add(keyword.Any(char.IsAsciiLetter)
                     ? "(instr(lower(text), lower(CAST($keyword AS TEXT))) > 0 OR instr(lower(recognized_text), lower(CAST($keyword AS TEXT))) > 0)"
                     : "(instr(text, CAST($keyword AS TEXT)) > 0 OR instr(recognized_text, CAST($keyword AS TEXT)) > 0)");
                 parameters.Add(("$keyword", SqlText(keyword)));
             }
             if (conditions.Count > 0) sql += " WHERE " + string.Join(" AND ", conditions);
-            sql += " ORDER BY pinned DESC, used_at DESC LIMIT $limit";
-            parameters.Add(("$limit", Math.Max(limit, 0)));
-            return Read(sql, read, [.. parameters]).OfType<T>().ToList();
+            if (term is null)
+            {
+                sql += " ORDER BY pinned DESC, used_at DESC LIMIT $limit";
+                parameters.Add(("$limit", limit));
+            }
+            else sql += " ORDER BY pinned DESC, used_at DESC";
+            return Read(sql, read, [.. parameters], term, limit).OfType<T>().ToList();
         }
     }
 
@@ -403,7 +409,7 @@ public sealed class ClipboardStore : IDisposable
     {
         lock (_gate)
         {
-            var rows = Read("SELECT COUNT(*), COALESCE(SUM(byte_size), 0) FROM items", reader => (reader.GetInt32(0), reader.GetInt64(1)));
+            var rows = Read("SELECT COUNT(*), COALESCE(SUM(byte_size), 0) FROM items", reader => (reader.GetInt32(0), reader.GetInt64(1)), []);
             return rows.Count > 0 ? rows[0] : (0, 0);
         }
     }
@@ -637,7 +643,8 @@ public sealed class ClipboardStore : IDisposable
     }
 
     /// 逐行读出结果，失败时返回已经读到的。只能在锁里调用
-    private List<T> Read<T>(string sql, Func<SqliteDataReader, T> row, params (string Name, object? Value)[] parameters)
+    private List<T> Read<T>(string sql, Func<SqliteDataReader, T> row, (string Name, object? Value)[] parameters,
+        ClipboardSearch? term = null, int limit = int.MaxValue)
     {
         var results = new List<T>();
         if (_connection is null)
@@ -650,7 +657,11 @@ public sealed class ClipboardStore : IDisposable
             using var reader = command.ExecuteReader();
             while (reader.Read())
             {
+                // 只在当前行的借用内存上匹配，不跨读取保留。限额按命中数算，不能提前限制候选行。
+                if (term is not null && !term.Matches(SQLitePCL.raw.sqlite3_column_blob(reader.Handle!, 2))
+                    && !term.Matches(SQLitePCL.raw.sqlite3_column_blob(reader.Handle!, 9))) continue;
                 results.Add(row(reader));
+                if (results.Count >= limit) break;
             }
         }
         catch (SqliteException)

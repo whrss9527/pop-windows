@@ -12,6 +12,41 @@ public sealed record LookupSelection(string Term, bool IsWord, string[] Parts, s
         "iPadOS", "watchOS", "visionOS", "macOS", "tvOS", "iOS", "iPhone", "iPad", "iPod", "iMac", "iCloud", "eBay"
     ];
 
+    // 仅对单个完整词头提示英语；不要用短词、产品名或缩写覆盖整句的语境。
+    private static readonly HashSet<string> EnglishWords = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "apple", "cancel", "delete", "update", "reset", "send", "hide", "retry", "close", "save", "open",
+        "copy", "paste", "undo", "download", "share", "edit", "continue", "allow", "apply", "search", "print",
+    };
+    private static readonly HashSet<string> TechnicalTerms = new(StringComparer.Ordinal)
+    {
+        "API", "HTTP", "HTTPS", "JSON", "XML", "URL", "HTML", "SQL", "UUID", "UTF",
+        "CSV", "PDF", "CSS", "SDK", "CPU", "GPU", "DNS", "TCP", "UDP", "SSH",
+    };
+    private static readonly HashSet<string> CodeWords = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "get", "set", "parse", "by", "user", "file", "name", "document", "parser", "server", "request",
+        "response", "error", "status", "address", "code", "token", "client", "network", "enabled", "is",
+        "valid", "load", "save", "data", "to", "from", "read", "write", "key", "database", "string",
+    };
+
+    internal bool KnownEnglishWord()
+    {
+        if (!IsWord || !Term.All(char.IsAscii)) return false;
+        if (EnglishWords.Contains(Term) || Names.Contains(Term) || TechnicalTerms.Contains(Term)) return true;
+        // 下划线或大小写分词的标识符必须同时含技术缩写、英语组成词，且没有其他语言的部分。
+        if (!Term.Contains('_') && Parts.Length <= 1 + Term.Count(c => c == '-')) return false;
+        bool technical = false, english = false;
+        foreach (var part in Parts)
+        {
+            var word = part.Trim('0', '1', '2', '3', '4', '5', '6', '7', '8', '9');
+            if (TechnicalTerms.Contains(word) || word.Equals("id", StringComparison.OrdinalIgnoreCase)) technical = true;
+            else if (CodeWords.Contains(word)) english = true;
+            else return false;
+        }
+        return technical && english;
+    }
+
     public bool HasEnglish => Term.Any(char.IsAsciiLetter);
     public bool CanSelectPart => Parts.Length is >= 2 and <= 6;
 
@@ -63,7 +98,8 @@ public sealed record LookupSelection(string Term, bool IsWord, string[] Parts, s
             plain = plain[..^2];
             candidates.Add(plain);
         }
-        if (Regex.IsMatch(plain, @"^\p{Lu}\p{Ll}[\p{Ll}' -]*$")) candidates.Add(plain.ToLowerInvariant());
+        if (Regex.IsMatch(plain, @"^\p{Lu}\p{Ll}[\p{Ll}' -]*$") || word && term.All(char.IsAscii) && EnglishWords.Contains(term))
+            candidates.Add(plain.ToLowerInvariant());
         string? expanded = null;
         if (words.Length == 1 && parts.Length > 1)
         {

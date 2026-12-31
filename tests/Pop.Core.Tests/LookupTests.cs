@@ -105,6 +105,63 @@ public class LookupTests
     }
 
     [Fact]
+    public void PreviewIsLocalToTheSelectionAndDoesNotReplaceTranslationOrSource()
+    {
+        var page = LookupPage.Start("「SEND！」", new());
+        var prepared = page.WithDictionaryPreview();
+        Assert.Contains("发送", prepared.Preview!.Value.Detail);
+        var card = prepared.Translated(new("发送！", "en", "zh-Hans", "必应翻译"));
+        Assert.Equal("发送！", card.PrimaryText);
+        Assert.Equal("「SEND！」", card.Source);
+        var dictionary = card.Lookup!.Move(LookupCommand.Whole)!;
+        Assert.Contains("send", dictionary.CachedDefinitions()!.PrimaryText);
+        Assert.Null(dictionary.Preview);
+        Assert.Null(page.Move(LookupCommand.Whole)!.CachedDefinitions());
+        Assert.Null(LookupPage.Start(page.Source, new(), true).CachedDefinitions());
+        var disabled = LookupPage.Start(page.Source, new() { DisabledActions = ["dictionary"] });
+        Assert.Same(disabled, disabled.WithDictionaryPreview());
+        Assert.Null(disabled.Preview);
+        Assert.False(LookupPage.Start("你好", new()).NeedsPreview);
+        var cancelled = new CancellationToken(true);
+        Assert.Throws<OperationCanceledException>(() => page.WithDictionaryPreview(cancelled));
+        Assert.Throws<OperationCanceledException>(() => dictionary.Definitions(cancelled));
+    }
+
+    [Fact]
+    public void SwitchingBackRestoresLastPartAndWholeShortcutIsScopedToParts()
+    {
+        var page = LookupPage.Start("getUserName", new()).WithDictionaryPreview();
+        Assert.Equal("分词释义", page.Preview!.Value.Heading);
+        var full = page.Move(LookupCommand.Dictionary)!.CachedDefinitions()!;
+        var part = full.Lookup!.Move(LookupCommand.Part2)!.Definitions();
+        Assert.Null(part.Lookup!.Move(LookupCommand.Part2));
+        var translation = part.Lookup.Move(LookupCommand.Translate)!;
+        Assert.Null(translation.ForKey(0x30));
+        var back = translation.Move(LookupCommand.Dictionary)!;
+        Assert.Equal(1, back.Part);
+        Assert.Same(part.PrimaryText, back.CachedDefinitions()!.PrimaryText);
+        var whole = back.Move(back.ForKey(0x30)!.Value)!;
+        Assert.Null(whole.Part);
+        Assert.Null(whole.ForKey(0x30));
+        Assert.Same(full.PrimaryText, whole.CachedDefinitions()!.PrimaryText);
+        Assert.Null(full.Lookup.Move(LookupCommand.Part2)!.CachedDefinitions());
+    }
+
+    [Fact]
+    public void SpellingSwitchChangesBrowserLanguageHintWithItsTranslation()
+    {
+        var page = LookupPage.Start("getHTTPResponse", new());
+        var result = new TranslationResult("获取响应", "en", "zh-Hans", "必应翻译");
+        var first = page.Translated(result);
+        Assert.Contains("?from=en&", first.Links![0].Url);
+        var expanded = first.Lookup!.Move(LookupCommand.Alternative)!.Translated(result);
+        Assert.Equal("get HTTP Response", expanded.Source);
+        Assert.Contains("?from=auto&", expanded.Links![0].Url);
+        var back = expanded.Lookup!.Move(LookupCommand.Original)!;
+        Assert.Equal(first.Links, back.Translated(back.Cached!).Links);
+    }
+
+    [Fact]
     public void LongSourceRemainsReadable()
     {
         string original = new string('a', 500) + "\n末尾";

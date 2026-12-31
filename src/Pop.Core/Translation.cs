@@ -46,6 +46,11 @@ public static class Languages
 
     public static string Name(string code) => Names.TryGetValue(code, out var name) ? name : code;
 
+    /// 已明确的短词才指定源语言；翻成英语时仍由服务判定原文语种。
+    public static string? SourceHint(string text, string to, LookupSelection? parsed = null) =>
+        !to.Equals("en", StringComparison.OrdinalIgnoreCase) && !to.StartsWith("en-", StringComparison.OrdinalIgnoreCase)
+        && (parsed ?? LookupSelection.Parse(text))?.KnownEnglishWord() == true ? "en" : null;
+
     /// 目标语言：设置成「自动」时，中文翻成英语，其他翻成简体中文；
     /// 固定了目标语言、而选中的文字本来就是这种语言时，中文和英语互翻
     public static string TargetFor(string text, string setting)
@@ -91,6 +96,7 @@ public sealed partial class Translator(HttpClient http, Func<DateTimeOffset>? cl
         text = text.Trim();
         if (text.Length == 0) throw new TranslationException("没有要翻译的文字");
         if (text.Length > MaxLength) throw new TranslationException($"文字太长了（超过 {MaxLength} 个字符），请分段翻译");
+        var from = Languages.SourceHint(text, to);
         switch (engine)
         {
             case TranslationEngine.Azure:
@@ -99,9 +105,9 @@ public sealed partial class Translator(HttpClient http, Func<DateTimeOffset>? cl
                 {
                     request.Headers.Add("Ocp-Apim-Subscription-Key", azureKey.Trim());
                     if (!string.IsNullOrWhiteSpace(azureRegion)) request.Headers.Add("Ocp-Apim-Subscription-Region", azureRegion.Trim());
-                }, ProviderName(engine), ct);
+                }, ProviderName(engine), ct, from);
             case TranslationEngine.Bing:
-                return await BingAsync(text, to, ct);
+                return await BingAsync(text, to, from, ct);
             default:
                 throw new TranslationException("当前设置是在浏览器里翻译");
         }
@@ -112,12 +118,12 @@ public sealed partial class Translator(HttpClient http, Func<DateTimeOffset>? cl
 
     /// 必应翻译有两条路：必应翻译网页用的接口，和 Edge 浏览器内置翻译用的接口。
     /// 先用上一次成功的那条，失败了换另一条；都失败的话报先试的那条的错误
-    private async Task<TranslationResult> BingAsync(string text, string to, CancellationToken ct)
+    private async Task<TranslationResult> BingAsync(string text, string to, string? from, CancellationToken ct)
     {
         var routes = new List<(bool Edge, Func<Task<TranslationResult>> Run)>
         {
-            (false, () => WebLongAsync(text, to, ct)),
-            (true, () => EdgeAsync(text, to, ct)),
+            (false, () => WebLongAsync(text, to, from, ct)),
+            (true, () => EdgeAsync(text, to, from, ct)),
         };
         if (preferEdge) routes.Reverse();
         TranslationException? first = null;
@@ -138,10 +144,10 @@ public sealed partial class Translator(HttpClient http, Func<DateTimeOffset>? cl
     }
 
     /// 网页接口一次只能翻译 1000 个字：长文字按段落、句子分成几块依次翻译再拼起来
-    private async Task<TranslationResult> WebLongAsync(string text, string to, CancellationToken ct)
+    private async Task<TranslationResult> WebLongAsync(string text, string to, string? from, CancellationToken ct)
     {
         var chunks = Chunks(text, WebMaxLength);
-        if (chunks.Count == 1) return await WebAsync(text, to, ct);
+        if (chunks.Count == 1) return await WebAsync(text, to, ct, from);
         var output = new StringBuilder();
         TranslationResult? head = null;
         // 在句子中间切开的两块，译成用空格分词的语言时中间补一个空格
@@ -181,7 +187,7 @@ public sealed partial class Translator(HttpClient http, Func<DateTimeOffset>? cl
         return result;
     }
 
-    private async Task<TranslationResult> EdgeAsync(string text, string to, CancellationToken ct)
+    private async Task<TranslationResult> EdgeAsync(string text, string to, string? from, CancellationToken ct)
     {
         void Authorize(HttpRequestMessage request, string bearer)
         {
@@ -192,7 +198,7 @@ public sealed partial class Translator(HttpClient http, Func<DateTimeOffset>? cl
         try
         {
             var bearer = await TokenAsync(forceRefresh: false, ct);
-            return await SendAsync(BingTranslateUrl, text, to, r => Authorize(r, bearer), provider, ct) with { Via = "edge" };
+            return await SendAsync(BingTranslateUrl, text, to, r => Authorize(r, bearer), provider, ct, from) with { Via = "edge" };
         }
         catch (UnauthorizedException)
         {
@@ -200,7 +206,7 @@ public sealed partial class Translator(HttpClient http, Func<DateTimeOffset>? cl
             var bearer = await TokenAsync(forceRefresh: true, ct);
             try
             {
-                return await SendAsync(BingTranslateUrl, text, to, r => Authorize(r, bearer), provider, ct) with { Via = "edge" };
+                return await SendAsync(BingTranslateUrl, text, to, r => Authorize(r, bearer), provider, ct, from) with { Via = "edge" };
             }
             catch (UnauthorizedException e)
             {
@@ -298,7 +304,7 @@ public sealed partial class Translator(HttpClient http, Func<DateTimeOffset>? cl
     }
 
     /// 必应翻译网页用的接口（ttranslatev3），返回的格式和正式接口一样
-    private async Task<TranslationResult> WebAsync(string text, string to, CancellationToken ct)
+    private async Task<TranslationResult> WebAsync(string text, string to, CancellationToken ct, string? from = null)
     {
         var provider = ProviderName(TranslationEngine.Bing);
         Exception? last = null;
@@ -311,7 +317,7 @@ public sealed partial class Translator(HttpClient http, Func<DateTimeOffset>? cl
             request.Headers.Referrer = new Uri($"https://{session.Host}/translator");
             request.Content = new FormUrlEncodedContent(new Dictionary<string, string>
             {
-                ["fromLang"] = "auto-detect",
+                ["fromLang"] = from ?? "auto-detect",
                 ["to"] = to,
                 ["text"] = text,
                 ["token"] = session.Token,
@@ -330,7 +336,7 @@ public sealed partial class Translator(HttpClient http, Func<DateTimeOffset>? cl
             {
                 throw new TranslationException("连不上必应翻译，请检查网络", e);
             }
-            if ((int)status < 300 && json.TrimStart().StartsWith('[')) return Parse(json, to, provider) with { Via = "web" };
+            if ((int)status < 300 && json.TrimStart().StartsWith('[')) return Parse(json, to, provider, from) with { Via = "web" };
             var reply = new InvalidOperationException($"必应翻译网页接口返回 {(int)status}：{Snippet(json)}");
             // 401 是这台电脑（这个网络出口）的免费次数用完了，换会话也没用
             if (status is HttpStatusCode.TooManyRequests or HttpStatusCode.Unauthorized || WebRejection(json) == "limit")
@@ -391,9 +397,10 @@ public sealed partial class Translator(HttpClient http, Func<DateTimeOffset>? cl
         }
     }
 
-    private async Task<TranslationResult> SendAsync(string url, string text, string to, Action<HttpRequestMessage> authorize, string provider, CancellationToken ct)
+    private async Task<TranslationResult> SendAsync(string url, string text, string to, Action<HttpRequestMessage> authorize, string provider, CancellationToken ct, string? from)
     {
-        using var request = new HttpRequestMessage(HttpMethod.Post, $"{url}?api-version=3.0&to={Uri.EscapeDataString(to)}");
+        var source = from is null ? "" : "&from=" + Uri.EscapeDataString(from);
+        using var request = new HttpRequestMessage(HttpMethod.Post, $"{url}?api-version=3.0&to={Uri.EscapeDataString(to)}{source}");
         authorize(request);
         var body = JsonSerializer.Serialize(new[] { new Dictionary<string, string> { ["Text"] = text } });
         request.Content = new StringContent(body, Encoding.UTF8, "application/json");
@@ -420,11 +427,11 @@ public sealed partial class Translator(HttpClient http, Func<DateTimeOffset>? cl
                     _ => $"{provider}出错了（{(int)response.StatusCode}）{(message is null ? "" : $"：{message}")}",
                 });
             }
-            return Parse(json, to, provider);
+            return Parse(json, to, provider, from);
         }
     }
 
-    public static TranslationResult Parse(string json, string to, string provider)
+    public static TranslationResult Parse(string json, string to, string provider, string? source = null)
     {
         try
         {
@@ -435,7 +442,7 @@ public sealed partial class Translator(HttpClient http, Func<DateTimeOffset>? cl
             var translation = first.GetProperty("translations")[0];
             var text = translation.GetProperty("text").GetString() ?? "";
             var target = translation.TryGetProperty("to", out var t) ? t.GetString() ?? to : to;
-            return new TranslationResult(text, from, target, provider);
+            return new TranslationResult(text, source ?? from, target, provider);
         }
         catch (Exception e) when (e is JsonException or KeyNotFoundException or InvalidOperationException or IndexOutOfRangeException)
         {
@@ -457,8 +464,12 @@ public sealed partial class Translator(HttpClient http, Func<DateTimeOffset>? cl
     }
 
     /// 必应翻译网页（「在浏览器中打开」）
-    public static string BrowserUrl(string text, string to) =>
-        $"https://www.bing.com/translator?from=auto&to={Uri.EscapeDataString(to)}&text={Uri.EscapeDataString(text.Trim())}";
+    public static string BrowserUrl(string text, string to, LookupSelection? parsed = null)
+    {
+        text = text.Trim();
+        var source = Languages.SourceHint(text, to, parsed) ?? "auto";
+        return $"https://www.bing.com/translator?from={source}&to={Uri.EscapeDataString(to)}&text={Uri.EscapeDataString(text)}";
+    }
 }
 
 /// 翻译卡片
@@ -468,10 +479,10 @@ public static class TranslationCards
         "翻译", [], Body: "正在翻译…", Source: original, Icon: "Translate24", Loading: true,
         Caption: $"翻译成{Languages.Name(to)}");
 
-    public static CardContent Result(string original, TranslationResult result) => new(
+    public static CardContent Result(string original, TranslationResult result, LookupSelection? parsed = null) => new(
         "翻译", [], Body: result.Text, Replacement: result.Text, Source: original, Icon: "Translate24",
         Caption: $"{(result.From.Length > 0 ? Languages.Name(result.From) : "自动检测")} → {Languages.Name(result.To)} · {result.Provider}",
-        Links: [new CardLink("在浏览器中打开", Translator.BrowserUrl(original, result.To))]);
+        Links: [new CardLink("在浏览器中打开", Translator.BrowserUrl(original, result.To, parsed))]);
 
     public static CardContent Failed(string original, string to, string message) => new(
         "翻译", [], Body: message, Source: original, Icon: "Translate24",

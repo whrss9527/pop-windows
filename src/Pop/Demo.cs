@@ -170,7 +170,8 @@ internal static class Demo
                 {
                     ("card-translate", TranslationCards.Result(original, new TranslationResult("选中任意文字，然后按住鼠标右键。Pop 会列出可以对它做的事。", "en", "zh-Hans", "必应翻译"))),
                     ("card-dictionary", LookupPage.Start("getUserName", new AppSettings(), dictionary: true).Definitions()),
-                    ("card-identifier", LookupPage.Start("getUserName", new AppSettings()).Translated(new TranslationResult("获取用户名", "en", "zh-Hans", "必应翻译"))),
+                    ("card-word", LookupPage.Start("“Apple,”", new AppSettings()).WithDictionaryPreview().Translated(new TranslationResult("“苹果，”", "en", "zh-Hans", "必应翻译"))),
+                    ("card-identifier", LookupPage.Start("getUserName", new AppSettings()).WithDictionaryPreview().Translated(new TranslationResult("获取用户名", "en", "zh-Hans", "必应翻译"))),
                     ("card-translating", TranslationCards.Loading(original, "zh-Hans")),
                     ("card-math", DirectResults.For(ContentClassifier.Classify("128*3+7"))!),
                     ("card-unit", DirectResults.For(ContentClassifier.Classify("5 km"))!),
@@ -199,7 +200,7 @@ internal static class Demo
                         card.VerificationHeightLimit = 400;
                         card.ShowResult(x, y, content with { Lookup = longPage, Body = longEntry.Text });
                         await Wait(280);
-                        var control = FindLookup(card);
+                        var control = FindLookup(card, "lookup-Part2");
                         if (control is null || card.ScrollableLookup != longPage || card.Height > 400 + Theme.ShadowPad * 2 + 1)
                             throw new InvalidOperationException("小屏词典没有保留切换栏或可滚动区域");
                         var origin = control.PointToScreen(new Point());
@@ -212,14 +213,27 @@ internal static class Demo
                         card.ScrollLookup(longPage, false);
                         await Wait(220);
                         if (card.BodyScrollOffset > 0.5) throw new InvalidOperationException("词典翻页未返回顶部");
-
-                        static FrameworkElement? FindLookup(DependencyObject parent)
+                    }
+                    static FrameworkElement? FindLookup(DependencyObject parent, string id)
+                    {
+                        if (parent is FrameworkElement element && AutomationProperties.GetAutomationId(element) == id) return element;
+                        for (var i = 0; i < VisualTreeHelper.GetChildrenCount(parent); i++)
+                            if (FindLookup(VisualTreeHelper.GetChild(parent, i), id) is { } found) return found;
+                        return null;
+                    }
+                    if (name == "card-word")
+                    {
+                        if (FindLookup(card, "lookup-preview") is not Wpf.Ui.Controls.Button button ||
+                            !AutomationProperties.GetName(button).Contains("苹果") || card.PrimaryText != "“苹果，”")
+                            throw new InvalidOperationException("词典首义预览缺失或替换了译文");
+                        card.LookupRequested += (next, left, top) =>
                         {
-                            if (parent is FrameworkElement element && AutomationProperties.GetAutomationId(element) == "lookup-Part2") return element;
-                            for (var i = 0; i < VisualTreeHelper.GetChildrenCount(parent); i++)
-                                if (FindLookup(VisualTreeHelper.GetChild(parent, i)) is { } found) return found;
-                            return null;
-                        }
+                            var cached = next.CachedDefinitions() ?? throw new InvalidOperationException("未复用预览词条");
+                            card.ShowResult(left, top, cached);
+                        };
+                        button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                        if (card.ActiveLookup?.Dictionary != true || card.PrimaryText?.Contains("apple") != true)
+                            throw new InvalidOperationException("点击首义没有进入完整词条");
                     }
                     if (name == "card-identifier" && content.Lookup is { } page)
                     {
@@ -235,6 +249,7 @@ internal static class Demo
                         if (card.ActiveLookup is not { Part: 1 } part || card.PrimaryText?.Contains("user") != true)
                             throw new InvalidOperationException("拆词释义未更新复制内容");
                         card.ChangeLookup(page, LookupCommand.Alternative);
+                        card.ChangeLookup(part, LookupCommand.Part2);
                         card.ChangeLookup(part, LookupCommand.Translate);
                         if (requests != 2 || card.PrimaryText != content.PrimaryText)
                             throw new InvalidOperationException("旧卡片操作覆盖了当前选区");

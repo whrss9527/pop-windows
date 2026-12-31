@@ -360,6 +360,9 @@ internal sealed partial class ResultCard : OverlayWindow
             });
         }
 
+        if (!content.Loading && content.Lookup is { Failed: false, Preview: { } preview } translated)
+            scrollContent.Children.Add(DictionaryPreview(translated, preview.Heading, preview.Detail, theme));
+
         var (first, count) = ResultPreview.Lines(content.Lines.Count, resultsPage);
         if (content.Lines.Count > ResultPreview.LinesPerPage) scrollContent.Children.Add(ResultNavigation(content, first, count, theme));
         for (var i = first; i < first + count; i++)

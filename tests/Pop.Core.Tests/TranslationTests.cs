@@ -35,6 +35,74 @@ public class TranslationTests
 
     private static HttpResponseMessage Page(string html) => new(HttpStatusCode.OK) { Content = new StringContent(html) };
 
+    [Theory]
+    [InlineData("“Apple,”")]
+    [InlineData("apple")]
+    [InlineData("APPLE")]
+    [InlineData("Send")]
+    [InlineData("send")]
+    [InlineData("「SEND！」")]
+    [InlineData("Open…")]
+    [InlineData("“RETRY”")]
+    [InlineData("HTTP")]
+    [InlineData("GitHub")]
+    [InlineData("HTTP2Server")]
+    [InlineData("getHTTPResponse")]
+    [InlineData("GET_USER_BY_ID")]
+    public void ExplicitEnglishHintOnlyChangesSourceLanguage(string text)
+    {
+        Assert.Equal(text, ContentClassifier.Classify(text).Text);
+        Assert.Equal("en", Languages.SourceHint(text, "zh-Hans"));
+        Assert.Null(Languages.SourceHint(text, "en"));
+        Assert.Null(Languages.SourceHint(text, "EN-US"));
+        Assert.Contains("?from=en&to=zh-Hans&text=" + Uri.EscapeDataString(text), Translator.BrowserUrl(text, "zh-Hans"));
+    }
+
+    [Theory]
+    [InlineData("«Bonjour!»")]
+    [InlineData("über")]
+    [InlineData("发送给 Apple")]
+    [InlineData("Ich möchte diese Nachricht senden.")]
+    [InlineData("Le magasin Apple est ouvert le dimanche.")]
+    [InlineData("Apple pie")]
+    [InlineData("ouvrirURL")]
+    [InlineData("HTTP-Server")]
+    [InlineData("getUserName")]
+    [InlineData("Sendungen")]
+    [InlineData("US")]
+    [InlineData("get HTTP Response")]
+    [InlineData("11223344abcd1234")]
+    public void OtherWordsAndSentencesKeepAutomaticDetection(string text)
+    {
+        Assert.Null(Languages.SourceHint(text, "zh-Hans"));
+        Assert.Contains("?from=auto&", Translator.BrowserUrl(text, "zh-Hans"));
+    }
+
+    [Fact]
+    public async Task RequestsAndCaptionsRespectExplicitSourceEvenWithoutDetection()
+    {
+        const string reply = """[{"translations":[{"text":"发送","to":"zh-Hans"}]}]""";
+        foreach (var route in new[] { "web", "edge", "azure" })
+        {
+            var handler = new FakeHandler((request, _) => Is(request, Translator.BingWebUrl)
+                ? route == "web" ? Page(WebPage) : Page("unavailable")
+                : Is(request, Translator.BingAuthUrl) ? Page("test") : Json(reply));
+            var translator = new Translator(new HttpClient(handler));
+            var engine = route == "azure" ? TranslationEngine.Azure : TranslationEngine.Bing;
+            var result = await translator.TranslateAsync("「SEND！」", "zh-Hans", engine, "test");
+            var (post, body) = handler.Requests.Last();
+            Assert.Equal("en", result.From);
+            Assert.Contains("英语 → 简体中文", TranslationCards.Result("「SEND！」", result).Caption);
+            if (route == "web") Assert.Contains("fromLang=en&to=zh-Hans&text=" + Uri.EscapeDataString("「SEND！」"), body);
+            else Assert.Contains("&from=en", post.RequestUri!.Query);
+
+            await translator.TranslateAsync("Apple", "en", engine, "test");
+            var other = handler.Requests.Last();
+            if (route == "web") Assert.Contains("fromLang=auto-detect", other.Body);
+            else Assert.DoesNotContain("&from=", other.Request.RequestUri!.Query);
+        }
+    }
+
     [Fact]
     public async Task BingUsesTheWebTranslatorFirst()
     {

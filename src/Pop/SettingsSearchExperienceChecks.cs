@@ -1,6 +1,8 @@
 using System.Windows;
+using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Input;
+using System.Windows.Media;
 using Pop.Core;
 
 namespace Pop;
@@ -101,6 +103,43 @@ internal static class SettingsSearchExperienceChecks
                 throw new InvalidOperationException("清空搜索未恢复原滚动位置或遗留强调层");
             AssertReadOnly();
 
+            // 模拟千条短语，不写入配置。跨页查找、清空、编辑器预览都不能改变原文。
+            var originalSnippets = app.Settings.Snippets;
+            try
+            {
+                app.Settings.Snippets = Enumerable.Range(0, 1000).Select(i =>
+                    new Snippet($"item-{i}", $"常用回复 {i}", i == 999 ? "跨页匹配" : "{date}")).ToList();
+                window.Navigate("snippets");
+                window.UpdateLayout();
+                var query = Find<TextBox>(window, "snippets-query");
+                if (Find<Button>(window, "snippet-edit-0") is null || Find<Button>(window, "snippet-edit-12") is not null || query is null)
+                    throw new InvalidOperationException("短语管理没有限制首屏卡片数量");
+                query.Focus();
+                SendKey(Key.PageDown);
+                if (Find<Button>(window, "snippet-edit-12") is null) throw new InvalidOperationException("短语翻页失败");
+                query.Text = "跨页匹配";
+                if (Find<Button>(window, "snippet-edit-999") is null || Find<Button>(window, "snippet-edit-0") is not null)
+                    throw new InvalidOperationException("短语搜索没有覆盖正文和全部页");
+                SendKey(Key.Escape);
+                if (query.Text != "" || Find<Button>(window, "snippet-edit-0") is null)
+                    throw new InvalidOperationException("短语清空搜索没有回到首页");
+                var editor = window.PreviewSnippetEditor();
+                try
+                {
+                    editor.UpdateLayout();
+                    var body = Find<TextBox>(editor, "snippet-body")!;
+                    body.Text = "左选中右"; body.Select(1, 2);
+                    Find<Button>(editor, "insert-selection")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                    Find<Button>(editor, "insert-clipboard")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                    if (body.Text != "左{selection}{clipboard}右" ||
+                        Find<TextBlock>(editor, "snippet-preview")?.Text != "左【选区】【剪贴板】右")
+                        throw new InvalidOperationException("短语插入位置或示例预览不正确");
+                }
+                finally { editor.Close(); }
+            }
+            finally { app.Settings.Snippets = originalSnippets; }
+            AssertReadOnly();
+
             window.PreviewSettingsSearch("不记录哪些应用"); window.OpenFirstSearchResult();
             var closing = window.PendingSearchNavigation;
             window.Close();
@@ -110,6 +149,13 @@ internal static class SettingsSearchExperienceChecks
         }
         finally { app.Settings.TriggerMode = mode; app.Settings.ClipboardExcludedApps = originalExcluded; window.Close(); }
 
+        static T? Find<T>(DependencyObject parent, string id) where T : FrameworkElement
+        {
+            if (parent is T element && AutomationProperties.GetAutomationId(element) == id) return element;
+            for (var i = 0; i < VisualTreeHelper.GetChildrenCount(parent); i++)
+                if (Find<T>(VisualTreeHelper.GetChild(parent, i), id) is { } match) return match;
+            return null;
+        }
         async Task Open(string id)
         {
             var entry = SettingsCatalog.Entries.Single(e => e.Id == id);

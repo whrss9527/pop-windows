@@ -73,9 +73,9 @@ internal sealed partial class ResultCard
         if (page.ShowDictionary && page.AllowTranslation)
         {
             Add("翻译", LookupCommand.Translate, "翻译选区", "Ctrl+D", !page.Dictionary);
-            Add("词典", LookupCommand.Dictionary, "离线查词", "Ctrl+D", page.Dictionary && page.Part is null);
+            Add("词典", LookupCommand.Dictionary, "离线查词", "Ctrl+D", page.Dictionary);
         }
-        else if (page.Part is not null) Add("整词", LookupCommand.Dictionary, "查看完整词条", "");
+        if (page.Part is not null) Add("整词", LookupCommand.Whole, "查看完整词条", "Ctrl+0");
         if (page.CanExpand)
             Add(page.Expanded ? "原文翻译" : page.Selection!.CanSelectPart ? "拆词翻译" : "合并断词",
                 page.Expanded ? LookupCommand.Original : LookupCommand.Alternative, "切换翻译拼写", "Ctrl+I");
@@ -91,6 +91,47 @@ internal sealed partial class ResultCard
         if (panel.Children.Count > 0)
             panel.Children.Add(new Border { Height = 1, Margin = new Thickness(0, 6, 4, 0), Background = theme.Brush(theme.Divider) });
         return panel;
+    }
+
+    private WpfUi.Button DictionaryPreview(LookupPage page, string heading, string detail, Theme theme)
+    {
+        var preview = Subtle(ActionButton("", WpfUi.ControlAppearance.Transparent, theme), theme);
+        preview.Height = 58;
+        preview.HorizontalAlignment = HorizontalAlignment.Stretch;
+        preview.HorizontalContentAlignment = HorizontalAlignment.Stretch;
+        preview.Padding = new Thickness(10, 4, 10, 4);
+        preview.Margin = new Thickness(0, 10, 4, 0);
+        preview.Background = theme.Brush(theme.Field);
+        preview.BorderBrush = theme.Brush(theme.Divider);
+        preview.BorderThickness = new Thickness(1);
+        var line = new DockPanel();
+        var icon = Icons.Make(Actions.Dictionary.Glyph, 18, theme.Brush(theme.Accent));
+        icon.Margin = new Thickness(0, 0, 10, 0);
+        icon.VerticalAlignment = VerticalAlignment.Center;
+        line.Children.Add(icon);
+        var chevron = Icons.Make("ChevronRight16", 13, theme.Brush(theme.SecondaryText));
+        chevron.Margin = new Thickness(8, 0, 0, 0);
+        chevron.VerticalAlignment = VerticalAlignment.Center;
+        DockPanel.SetDock(chevron, Dock.Right);
+        line.Children.Add(chevron);
+        var rows = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
+        rows.Children.Add(new TextBlock
+        {
+            Text = heading, FontSize = Theme.Caption, Foreground = theme.Brush(theme.SecondaryText),
+            TextTrimming = TextTrimming.CharacterEllipsis,
+        });
+        rows.Children.Add(new TextBlock
+        {
+            Text = detail, FontSize = Theme.Body, Foreground = theme.Brush(theme.Text),
+            TextTrimming = TextTrimming.CharacterEllipsis,
+        });
+        line.Children.Add(rows);
+        preview.Content = line;
+        preview.ToolTip = "查看完整释义";
+        AutomationProperties.SetAutomationId(preview, "lookup-preview");
+        AutomationProperties.SetName(preview, $"查看完整释义，{heading}，{detail}");
+        preview.Click += (_, _) => ChangeLookup(page, LookupCommand.Whole);
+        return preview;
     }
 
     private static void AddDefinitions(StackPanel body, DictionaryEntry[] entries, Theme theme)
