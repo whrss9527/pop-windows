@@ -1,0 +1,834 @@
+2026-12-31 06:47:17.380 [INFO] [3736] Pop 0.24.0 启动，D:\a\pop-windows\pop-windows\out\new\Pop.exe
+2026-12-31 06:47:17.395 [INFO] [3736] 插件：0 个
+2026-12-31 06:47:17.398 [INFO] [3736] 输入钩子已安装
+2026-12-31 06:47:17.582 [INFO] [3736] UI Automation 准备好了，用时 182 ms
+2026-12-31 06:47:17.921 [INFO] [3736] 快捷键 Win+Alt+Space（圆盘） 已注册
+2026-12-31 06:47:17.922 [INFO] [3736] 快捷键 Win+Alt+V（剪贴板历史） 已注册
+2026-12-31 06:47:17.923 [INFO] [3736] 快捷键 Win+Alt+O（截图识字） 已注册
+2026-12-31 06:47:17.923 [INFO] [3736] 快捷键 Win+Alt+P（截图贴图） 已注册
+2026-12-31 06:47:17.923 [INFO] [3736] 快捷键 Win+Alt+A（截图标注） 已注册
+2026-12-31 06:47:17.926 [INFO] [3736] 快捷键 Win+Alt+C（屏幕取色） 已注册
+2026-12-31 06:47:18.050 [INFO] [3736] 自检：started version=0.24.0 hooks=ok updated-from=- package=portable
+2026-12-31 06:47:18.135 [INFO] [3736] 退出
+2026-12-31 06:47:20.023 [INFO] [1636] Pop 0.24.0 启动，D:\a\pop-windows\pop-windows\out\new\Pop.exe
+2026-12-31 06:47:20.049 [INFO] [1636] 插件：1 个
+2026-12-31 06:47:20.052 [INFO] [1636] 输入钩子已安装
+2026-12-31 06:47:20.078 [INFO] [1636] UI Automation 准备好了，用时 24 ms
+2026-12-31 06:47:20.344 [INFO] [1636] 快捷键 Win+Alt+Space（圆盘） 已注册
+2026-12-31 06:47:20.345 [INFO] [1636] 快捷键 Win+Alt+V（剪贴板历史） 已注册
+2026-12-31 06:47:20.345 [INFO] [1636] 快捷键 Win+Alt+O（截图识字） 已注册
+2026-12-31 06:47:20.345 [INFO] [1636] 快捷键 Win+Alt+P（截图贴图） 已注册
+2026-12-31 06:47:20.345 [INFO] [1636] 快捷键 Win+Alt+A（截图标注） 已注册
+2026-12-31 06:47:20.346 [INFO] [1636] 快捷键 Win+Alt+C（屏幕取色） 已注册
+2026-12-31 06:47:20.371 [INFO] [1636] 自检：started version=0.24.0 hooks=ok updated-from=- package=portable
+2026-12-31 06:47:20.506 [INFO] [1636] 卡片准备好了，用时 121 ms
+2026-12-31 06:47:22.986 [INFO] [1636] 长按 (436, 312)
+2026-12-31 06:47:22.989 [INFO] [1636] 读取选中内容：窗口 Notepad（notepad）
+2026-12-31 06:47:23.008 [INFO] [1636] 选中内容：来源 uia，窗口 Notepad（notepad），15 个字符，用时 21 ms，内容「hello pop world」
+2026-12-31 06:47:24.244 [INFO] [1636] 执行 upper
+2026-12-31 06:47:24.248 [INFO] [1636] 替换原文
+2026-12-31 06:47:24.423 [INFO] [1636] 粘贴完成：目标 App 过了 11 ms 来读，原来的剪贴板已恢复
+2026-12-31 06:47:25.640 [INFO] [1636] 长按 (436, 312)
+2026-12-31 06:47:25.641 [INFO] [1636] 读取选中内容：窗口 Notepad（notepad）
+2026-12-31 06:47:25.648 [INFO] [1636] 选中内容：来源 uia，窗口 Notepad（notepad），15 个字符，用时 7 ms，内容「HELLO POP WORLD」
+2026-12-31 06:47:26.704 [INFO] [1636] 执行 count
+2026-12-31 06:47:28.577 [INFO] [1636] 长按 (436, 312)
+2026-12-31 06:47:28.578 [INFO] [1636] 读取选中内容：窗口 Notepad（notepad）
+2026-12-31 06:47:28.584 [INFO] [1636] 选中内容：来源 uia，窗口 Notepad（notepad），15 个字符，用时 5 ms，内容「HELLO POP WORLD」
+2026-12-31 06:47:29.088 [INFO] [1636] 在圆心松开，关闭
+2026-12-31 06:47:30.312 [INFO] [1636] 剪贴板历史：记录一条文字
+2026-12-31 06:47:31.210 [INFO] [1636] 长按 (436, 312)
+2026-12-31 06:47:31.211 [INFO] [1636] 读取选中内容：窗口 Notepad（notepad）
+2026-12-31 06:47:31.217 [INFO] [1636] 选中内容：来源 uia，窗口 Notepad（notepad），5 个字符，用时 6 ms，内容「128*3」
+2026-12-31 06:47:31.221 [INFO] [1636] 直达结果：计算
+2026-12-31 06:47:32.453 [INFO] [1636] 回车复制结果
+2026-12-31 06:47:32.611 [INFO] [1636] 剪贴板历史：记录一条文字（来自 Pop）
+2026-12-31 06:47:33.011 [INFO] [1636] 剪贴板历史：记录一条文字
+2026-12-31 06:47:33.953 [INFO] [1636] 长按 (436, 312)
+2026-12-31 06:47:33.954 [INFO] [1636] 读取选中内容：窗口 Notepad（notepad）
+2026-12-31 06:47:33.959 [INFO] [1636] 选中内容：来源 uia，窗口 Notepad（notepad），4 个字符，用时 5 ms，内容「5 km」
+2026-12-31 06:47:33.960 [INFO] [1636] 直达结果：单位换算
+2026-12-31 06:47:35.392 [INFO] [1636] 检查更新：0.24.0 已是最新
+2026-12-31 06:47:35.444 [INFO] [1636] 剪贴板历史：记录一条文字
+2026-12-31 06:47:36.344 [INFO] [1636] 长按 (436, 312)
+2026-12-31 06:47:36.344 [INFO] [1636] 读取选中内容：窗口 Notepad（notepad）
+2026-12-31 06:47:36.351 [INFO] [1636] 选中内容：来源 uia，窗口 Notepad（notepad），7 个字符，用时 6 ms，内容「#FF8800」
+2026-12-31 06:47:36.353 [INFO] [1636] 直达结果：颜色转换
+2026-12-31 06:47:37.852 [INFO] [1636] 剪贴板历史：记录一条文字
+2026-12-31 06:47:38.767 [INFO] [1636] 长按 (436, 312)
+2026-12-31 06:47:38.768 [INFO] [1636] 读取选中内容：窗口 Notepad（notepad）
+2026-12-31 06:47:38.773 [INFO] [1636] 选中内容：来源 uia，窗口 Notepad（notepad），32 个字符，用时 5 ms，内容「Good morning, how are you today?」
+2026-12-31 06:47:39.846 [INFO] [1636] 执行 translate
+2026-12-31 06:47:40.334 [INFO] [1636] 翻译失败：必应翻译拒绝了请求，请稍后再试（InvalidOperationException: 必应翻译网页接口返回 403：）
+2026-12-31 06:47:41.949 [INFO] [1636] 剪贴板历史：记录一条文字
+2026-12-31 06:47:42.856 [INFO] [1636] 长按 (436, 312)
+2026-12-31 06:47:42.856 [INFO] [1636] 读取选中内容：窗口 Notepad（notepad）
+2026-12-31 06:47:42.862 [INFO] [1636] 选中内容：来源 uia，窗口 Notepad（notepad），15 个字符，用时 5 ms，内容「hello pop world」
+2026-12-31 06:47:43.922 [INFO] [1636] 执行 all
+2026-12-31 06:47:43.922 [INFO] [1636] 打开全部功能
+2026-12-31 06:47:44.521 [INFO] [1636] 全部功能列表已显示
+2026-12-31 06:47:46.204 [INFO] [1636] 全部功能列表：选中 codec，搜索「base64」
+2026-12-31 06:47:46.205 [INFO] [1636] 执行 codec（全部功能）
+2026-12-31 06:47:46.857 [INFO] [1636] 回车复制结果
+2026-12-31 06:47:47.014 [INFO] [1636] 剪贴板历史：记录一条文字（来自 Pop）
+2026-12-31 06:47:47.425 [INFO] [1636] 剪贴板历史：记录一条文字
+2026-12-31 06:47:48.342 [INFO] [1636] 长按 (436, 312)
+2026-12-31 06:47:48.343 [INFO] [1636] 读取选中内容：窗口 Notepad（notepad）
+2026-12-31 06:47:48.349 [INFO] [1636] 选中内容：来源 uia，窗口 Notepad（notepad），15 个字符，用时 6 ms，内容「hello pop world」
+2026-12-31 06:47:49.442 [INFO] [1636] 执行 all
+2026-12-31 06:47:49.443 [INFO] [1636] 打开全部功能
+2026-12-31 06:47:49.541 [INFO] [1636] 全部功能列表已显示
+2026-12-31 06:47:51.578 [INFO] [1636] 全部功能列表：选中 user-e2ereverse，搜索「plugin」
+2026-12-31 06:47:51.579 [INFO] [1636] 执行 user-e2ereverse（全部功能）
+2026-12-31 06:47:51.872 [INFO] [1636] 插件 user-e2ereverse（javascript）：Card，用时 292 ms
+2026-12-31 06:47:52.484 [INFO] [1636] 回车复制结果
+2026-12-31 06:47:52.645 [INFO] [1636] 剪贴板历史：记录一条文字（来自 Pop）
+2026-12-31 06:47:53.052 [INFO] [1636] 剪贴板历史：记录一条文字
+2026-12-31 06:47:53.780 [INFO] [1636] 剪贴板历史：记录一条文字
+2026-12-31 06:47:54.267 [INFO] [1636] 剪贴板历史：记录一条文字
+2026-12-31 06:47:54.761 [INFO] [1636] 剪贴板历史：记录一条文字
+2026-12-31 06:47:55.489 [INFO] [1636] 剪贴板历史已显示
+2026-12-31 06:47:57.219 [INFO] [1636] Pop 剪贴板历史：回车时没有能选的项（搜索词 6 个字）
+2026-12-31 06:47:57.933 [INFO] [1636] Pop 剪贴板历史：回车时没有能选的项（搜索词 6 个字）
+2026-12-31 06:47:58.448 [INFO] [1636] 剪贴板历史：粘贴一条文字
+2026-12-31 06:47:58.552 [INFO] [1636] 剪贴板历史：记录一条文字（来自 Pop）
+2026-12-31 06:47:59.439 [INFO] [1636] 剪贴板历史：记录一条文字
+2026-12-31 06:48:01.890 [INFO] [1636] 框选区域：1 个显示器，自动边缘=False
+2026-12-31 06:48:03.190 [INFO] [1636] 框选区域：636×78
+2026-12-31 06:48:03.264 [INFO] [1636] 文字识别语言：en-US
+2026-12-31 06:48:03.504 [INFO] [1636] 识别文字：识别出 17 个字符，内容「POP OCR TEST 2026」
+2026-12-31 06:48:04.657 [INFO] [1636] 框选区域：1 个显示器，自动边缘=False
+2026-12-31 06:48:05.764 [INFO] [1636] 框选区域：396×148
+2026-12-31 06:48:06.039 [INFO] [1636] 贴图：396×148，现在有 1 张
+2026-12-31 06:48:15.649 [INFO] [1636] 剪贴板历史：记录一条文字
+2026-12-31 06:48:16.370 [INFO] [1636] 长按 (570, 410)
+2026-12-31 06:48:16.370 [INFO] [1636] 读取选中内容：窗口 Chrome_WidgetWin_1（chrome）
+2026-12-31 06:48:16.379 [INFO] [1636] 选中内容：来源 uia，窗口 Chrome_WidgetWin_1（chrome），20 个字符，用时 9 ms，内容「browser text for pop」
+2026-12-31 06:48:17.431 [INFO] [1636] 执行 copy
+2026-12-31 06:48:17.582 [INFO] [1636] 剪贴板历史：记录一条文字（来自 Pop）
+2026-12-31 06:48:22.370 [INFO] [1636] 剪贴板历史：记录一条文字
+2026-12-31 06:48:23.042 [INFO] [1636] 长按 (570, 410)
+2026-12-31 06:48:23.042 [INFO] [1636] 读取选中内容：窗口 Chrome_WidgetWin_1（msedge）
+2026-12-31 06:48:23.643 [INFO] [1636] UI Automation 读取超时（600 ms）
+2026-12-31 06:48:23.705 [INFO] [1636] 选中内容：来源 copy，窗口 Chrome_WidgetWin_1（msedge），20 个字符，用时 662 ms，内容「browser text for pop」
+2026-12-31 06:48:23.727 [INFO] [1636] UI Automation 读取失败：COMException 0x80131505
+2026-12-31 06:48:24.104 [INFO] [1636] 执行 copy
+2026-12-31 06:48:24.278 [INFO] [1636] 剪贴板历史：记录一条文字（来自 Pop）
+2026-12-31 06:48:26.025 [INFO] [2532] Pop 已经在运行，打开设置窗口后退出
+2026-12-31 06:48:26.050 [INFO] [2532] 自检：already-running
+2026-12-31 06:48:26.123 [INFO] [1636] 设置：通用
+2026-12-31 06:48:26.243 [INFO] [1636] 设置窗口已打开
+2026-12-31 06:48:29.518 [INFO] [2700] Pop 0.24.0 启动，D:\a\pop-windows\pop-windows\out\new\Pop.exe
+2026-12-31 06:48:29.543 [INFO] [2700] 插件：1 个
+2026-12-31 06:48:29.545 [INFO] [2700] 输入钩子已安装
+2026-12-31 06:48:29.573 [INFO] [2700] UI Automation 准备好了，用时 26 ms
+2026-12-31 06:48:29.817 [INFO] [2700] 快捷键 Win+Alt+Space（圆盘） 已注册
+2026-12-31 06:48:29.818 [INFO] [2700] 快捷键 Win+Alt+V（剪贴板历史） 已注册
+2026-12-31 06:48:29.818 [INFO] [2700] 快捷键 Win+Alt+O（截图识字） 已注册
+2026-12-31 06:48:29.818 [INFO] [2700] 快捷键 Win+Alt+P（截图贴图） 已注册
+2026-12-31 06:48:29.819 [INFO] [2700] 快捷键 Win+Alt+A（截图标注） 已注册
+2026-12-31 06:48:29.819 [INFO] [2700] 快捷键 Win+Alt+C（屏幕取色） 已注册
+2026-12-31 06:48:29.844 [INFO] [2700] 自检：started version=0.24.0 hooks=ok updated-from=- package=portable
+2026-12-31 06:48:29.950 [INFO] [2700] 卡片准备好了，用时 101 ms
+2026-12-31 06:48:30.699 [INFO] [2700] 剪贴板历史：记录一条文字
+2026-12-31 06:48:31.891 [INFO] [2700] 长按 (436, 312)
+2026-12-31 06:48:31.894 [INFO] [2700] 读取选中内容：窗口 Notepad（notepad）
+2026-12-31 06:48:31.906 [INFO] [2700] 选中内容：来源 uia，窗口 Notepad（notepad），15 个字符，用时 13 ms，内容「hello pop world」
+2026-12-31 06:48:33.371 [INFO] [2700] 在圆心松开，关闭
+2026-12-31 06:48:36.146 [INFO] [4364] Pop 0.24.0 启动，D:\a\pop-windows\pop-windows\out\new\Pop.exe
+2026-12-31 06:48:36.171 [INFO] [4364] 插件：1 个
+2026-12-31 06:48:36.174 [INFO] [4364] 输入钩子已安装
+2026-12-31 06:48:36.201 [INFO] [4364] UI Automation 准备好了，用时 26 ms
+2026-12-31 06:48:36.445 [INFO] [4364] 快捷键 Ctrl+Alt+K（圆盘） 已注册
+2026-12-31 06:48:36.445 [INFO] [4364] 快捷键 Ctrl+Alt+H（剪贴板历史） 已注册
+2026-12-31 06:48:36.446 [INFO] [4364] 快捷键 Win+Alt+O（截图识字） 已注册
+2026-12-31 06:48:36.446 [INFO] [4364] 快捷键 Win+Alt+P（截图贴图） 已注册
+2026-12-31 06:48:36.446 [INFO] [4364] 快捷键 Win+Alt+A（截图标注） 已注册
+2026-12-31 06:48:36.447 [INFO] [4364] 快捷键 Ctrl+Alt+C（屏幕取色） 已注册
+2026-12-31 06:48:36.447 [INFO] [4364] 快捷键 Ctrl+Alt+D（文字对比） 已注册
+2026-12-31 06:48:36.447 [INFO] [4364] 快捷键 Ctrl+Alt+R（屏幕标尺） 已注册
+2026-12-31 06:48:36.448 [INFO] [4364] 快捷键 Ctrl+Alt+U（大写） 已注册
+2026-12-31 06:48:36.448 [INFO] [4364] 快捷键 Ctrl+Alt+J（常用短语） 已注册
+2026-12-31 06:48:36.448 [INFO] [4364] 快捷键 Ctrl+Alt+A（保持唤醒） 已注册
+2026-12-31 06:48:36.473 [INFO] [4364] 自检：started version=0.24.0 hooks=ok updated-from=- package=portable
+2026-12-31 06:48:36.580 [INFO] [4364] 卡片准备好了，用时 100 ms
+2026-12-31 06:48:36.895 [INFO] [4364] 读取选中内容：窗口 Notepad（notepad）
+2026-12-31 06:48:36.961 [INFO] [4364] 选中内容：来源 uia，窗口 Notepad（notepad），15 个字符，用时 68 ms
+2026-12-31 06:48:37.095 [INFO] [4364] 执行 count
+2026-12-31 06:48:37.209 [INFO] [4364] 回车复制结果
+2026-12-31 06:48:37.365 [INFO] [4364] 剪贴板历史：记录一条文字（来自 Pop）
+2026-12-31 06:48:37.752 [INFO] [4364] 读取选中内容：窗口 Notepad（notepad）
+2026-12-31 06:48:37.758 [INFO] [4364] 选中内容：来源 uia，窗口 Notepad（notepad），15 个字符，用时 6 ms
+2026-12-31 06:48:37.759 [INFO] [4364] 替换原文
+2026-12-31 06:48:37.921 [INFO] [4364] 粘贴完成：目标 App 过了 5 ms 来读，原来的剪贴板已恢复
+2026-12-31 06:48:38.149 [INFO] [4364] 读取选中内容：窗口 Notepad（notepad）
+2026-12-31 06:48:38.155 [INFO] [4364] 选中内容：来源 uia，窗口 Notepad（notepad），15 个字符，用时 6 ms
+2026-12-31 06:48:38.435 [INFO] [4364] 在圆心松开，关闭
+2026-12-31 06:48:52.207 [INFO] [7116] 插件：3 个
+2026-12-31 06:48:52.215 [INFO] [7116] 演示模式：light，屏幕 1024×768，截图存到 screenshots/ui
+2026-12-31 06:48:55.374 [INFO] [7116] 自检：screen-snapshot=ok
+2026-12-31 06:48:55.375 [INFO] [7116] 自检：performance: screen=1920x1080 png-ms=47.108 direct-ms=1.444 png-managed-bytes=820376 direct-managed-bytes=624
+2026-12-31 06:48:55.375 [INFO] [7116] 自检：performance: screen=3840x2160 png-ms=188.551 direct-ms=6.745 png-managed-bytes=3500320 direct-managed-bytes=624
+2026-12-31 06:48:55.376 [INFO] [7116] 自检：text-preview=ok
+2026-12-31 06:48:55.376 [INFO] [7116] 自检：performance: preview-chars=1800000 split-ms=9.242 prefix-ms=0.009 split-managed-bytes=11400680 prefix-managed-bytes=1664
+2026-12-31 06:48:55.376 [INFO] [7116] 自检：bounded-settings-preview=ok ring=ok snippets=ok
+2026-12-31 06:48:55.377 [INFO] [7116] 自检：performance: additional-preview-chars=1800000 ring-managed-bytes=656 snippet-settings-managed-bytes=1080
+2026-12-31 06:48:55.377 [INFO] [7116] 自检：performance: file-count=10000 split-ms=7.244 summary-ms=0.316 split-managed-bytes=1920208 summary-managed-bytes=320
+2026-12-31 06:48:55.378 [INFO] [7116] 自检：list-content=ok files=10000 snippets=ok
+2026-12-31 06:48:55.378 [INFO] [7116] 自检：performance: snippet-chars=90000 concat-ms=0.871 search-ms=0.011 concat-managed-bytes=1220160 search-managed-bytes=72 replace-managed-bytes=400088 preview-managed-bytes=2144
+2026-12-31 06:48:55.379 [INFO] [7116] 自检：plugin-match=ok graphemes=ok bounded=ok
+2026-12-31 06:48:55.379 [INFO] [7116] 自检：performance: plugin-match-chars=300000 whole-ms=12.082 bounded-ms=0.001 whole-managed-bytes=1200096 bounded-managed-bytes=40
+2026-12-31 06:48:55.380 [INFO] [7116] 自检：plugin-output=ok toast=ok environment=ok error=ok
+2026-12-31 06:48:55.380 [INFO] [7116] 自检：performance: plugin-toast-chars=1100000 split-managed-bytes=6400240 prefix-managed-bytes=128
+2026-12-31 06:48:55.380 [INFO] [7116] 自检：performance: plugin-environment-chars=2000000 whole-managed-bytes=8064304 bounded-managed-bytes=64280
+2026-12-31 06:48:55.380 [INFO] [7116] 自检：performance: plugin-error-chars=2000000 whole-managed-bytes=8001120 bounded-managed-bytes=1096
+2026-12-31 06:48:55.381 [INFO] [7116] 自检：clipboard-hash=ok utf8=ok bounded=ok
+2026-12-31 06:48:55.381 [INFO] [7116] 自检：performance: clipboard-hash-chars=500000 whole-ms=1.879 chunked-ms=1.789 whole-managed-bytes=1500584 chunked-managed-bytes=960
+2026-12-31 06:48:56.094 [INFO] [7116] 自检：list-navigation=ok rows=100 updated=6 moves=3
+2026-12-31 06:48:56.094 [INFO] [7116] 自检：list-selection=ok filtered=ok shortcuts=ok empty=ok
+2026-12-31 06:48:56.095 [INFO] [7116] 自检：overlay-release=ok reopen=ok
+2026-12-31 06:48:56.146 [INFO] [7116] 自检：clipboard-thumbnails=ok bounded=256 pixels=96 workers=2 cancellation=ok
+2026-12-31 06:48:56.231 [INFO] [7116] 自检：native-tray=ok keyboard=ok restart=ok dispose=ok monitors=ok
+2026-12-31 06:48:56.567 [INFO] [7116] 自检：list-sizing=ok compact=ok workarea=ok scroll=ok
+2026-12-31 06:48:57.983 [INFO] [7116] 自检：plugin-editor=ok restart=ok stop=ok copy-full=ok close=ok length=ok pending-numbers=ok
+2026-12-31 06:48:57.986 [INFO] [7116] 自检：icons-compatible=ok pages=ok legacy=ok fallback=ok
+2026-12-31 06:48:57.994 [INFO] [7116] 自检：clipboard-ownership=ok restore=ok replacement=preserved fallback=preserved
+2026-12-31 06:48:59.243 [INFO] [7116] 自检：clipboard-recording=ok disabled=unread queued=cancelled queued-result=cancelled rapid-toggle=fresh reenabled=complete
+2026-12-31 06:48:59.411 [INFO] [7116] 自检：clipboard-policy-stage=delayed renders=1 captured=1 sequence-before=281 sequence-after=281
+2026-12-31 06:49:00.226 [INFO] [7116] 自检：clipboard-policy=ok private-replacement=unread excluded=unread policy=cancelled equivalent=preserved delayed=complete reenabled=fresh
+2026-12-31 06:49:00.867 [INFO] [7116] 选区复制来源或交互已变化，保留当前剪贴板
+2026-12-31 06:49:01.350 [INFO] [7116] 本次模拟复制晚到了 191 ms，已还原剪贴板
+2026-12-31 06:49:01.528 [INFO] [7116] 自检：selection-copy-stage=normal late user-history menu
+2026-12-31 06:49:01.654 [INFO] [7116] 选区复制来源或交互已变化，保留当前剪贴板
+2026-12-31 06:49:04.963 [INFO] [7116] 选区复制来源或交互已变化，保留当前剪贴板
+2026-12-31 06:49:04.981 [INFO] [7116] 自检：selection-copy-stage=foreign-process unknown-owner newer-read
+2026-12-31 06:49:05.254 [ERROR] [7116] 打不开剪贴板
+2026-12-31 06:49:05.257 [INFO] [7116] 自检：selection-copy-stage=focus lock snapshot
+2026-12-31 06:49:05.357 [INFO] [7116] 自检：selection-copy=ok real-copy=ok normal=restored late=restored user-copy=preserved menu=preserved history=recorded owner=checked foreign-process=preserved lock=checked snapshot=required newer-read=cancelled dispose=cancelled
+2026-12-31 06:49:05.935 [INFO] [7116] 自检：demo-shot=light-snippets
+2026-12-31 06:49:06.772 [INFO] [7116] 自检：demo-shot=light-text-diff
+2026-12-31 06:49:07.402 [INFO] [7116] 自检：demo-shot=light-keep-awake
+2026-12-31 06:49:08.082 [INFO] [7116] 自检：demo-shot=light-selection-toolbar
+2026-12-31 06:49:08.908 [INFO] [7116] 自检：demo-shot=light-ring
+2026-12-31 06:49:09.356 [INFO] [7116] 自检：demo-shot=light-ring-highlight
+2026-12-31 06:49:09.803 [INFO] [7116] 自检：demo-shot=light-ring-link
+2026-12-31 06:49:10.762 [INFO] [7116] 自检：demo-shot=light-card-translate
+2026-12-31 06:49:11.691 [INFO] [7116] 自检：demo-shot=light-card-dictionary
+2026-12-31 06:49:12.555 [INFO] [7116] 自检：demo-shot=light-card-identifier
+2026-12-31 06:49:13.517 [INFO] [7116] 自检：demo-shot=light-card-translating
+2026-12-31 06:49:14.409 [INFO] [7116] 自检：demo-shot=light-card-math
+2026-12-31 06:49:15.286 [INFO] [7116] 自检：demo-shot=light-card-unit
+2026-12-31 06:49:16.132 [INFO] [7116] 自检：demo-shot=light-card-color
+2026-12-31 06:49:16.997 [INFO] [7116] 自检：demo-shot=light-card-time
+2026-12-31 06:49:17.877 [INFO] [7116] 自检：demo-shot=light-card-count
+2026-12-31 06:49:18.771 [INFO] [7116] 自检：demo-shot=light-card-codec
+2026-12-31 06:49:19.676 [INFO] [7116] 自检：demo-shot=light-card-long
+2026-12-31 06:49:20.521 [INFO] [7116] 自检：demo-shot=light-card-jwt
+2026-12-31 06:49:21.200 [INFO] [7116] 自检：demo-shot=light-toast
+2026-12-31 06:49:22.909 [INFO] [7116] 全部功能列表已显示
+2026-12-31 06:49:23.462 [INFO] [7116] 自检：demo-shot=light-list
+2026-12-31 06:49:23.952 [INFO] [7116] 自检：demo-shot=light-list-search
+2026-12-31 06:49:24.543 [INFO] [7116] 剪贴板历史已显示
+2026-12-31 06:49:25.097 [INFO] [7116] 自检：demo-shot=light-history
+2026-12-31 06:49:25.523 [INFO] [7116] 自检：demo-shot=light-history-images
+2026-12-31 06:49:25.840 [INFO] [7116] 自检：demo-shot=light-history-filter-empty
+2026-12-31 06:49:26.174 [INFO] [7116] 自检：demo-shot=light-history-pinned-image
+2026-12-31 06:49:26.571 [INFO] [7116] 自检：demo-shot=light-history-pinned
+2026-12-31 06:49:26.880 [INFO] [7116] 剪贴板历史已显示
+2026-12-31 06:49:27.104 [INFO] [7116] 自检：history-filters=ok search=ok pinned=ok empty=ok shortcuts=ok reopen=ok
+2026-12-31 06:49:27.483 [INFO] [7116] 托盘面板已显示
+2026-12-31 06:49:28.031 [INFO] [7116] 自检：demo-shot=light-flyout
+2026-12-31 06:49:28.426 [INFO] [7116] 托盘面板已显示
+2026-12-31 06:49:28.915 [INFO] [7116] 自检：demo-shot=light-tray-controls-enabled
+2026-12-31 06:49:30.040 [INFO] [7116] 自检：demo-shot=light-tray-controls-paused
+2026-12-31 06:49:30.476 [INFO] [7116] 设置：通用
+2026-12-31 06:49:30.528 [INFO] [7116] 设置窗口已打开
+2026-12-31 06:49:30.652 [INFO] [7116] 托盘面板已显示
+2026-12-31 06:49:31.816 [INFO] [7116] 自检：demo-shot=light-tray-controls-short
+2026-12-31 06:49:31.824 [INFO] [7116] 自检：tray-controls=ok state=visible toggle=real tab=working focus=preserved scroll=preserved short=visible rows=invoke settings=opened mode=restored preferences=restored
+2026-12-31 06:49:31.866 [INFO] [7116] 设置：通用
+2026-12-31 06:49:31.907 [INFO] [7116] 设置窗口已打开
+2026-12-31 06:49:32.850 [INFO] [7116] 自检：demo-shot=light-settings-general
+2026-12-31 06:49:32.887 [INFO] [7116] 设置：唤起
+2026-12-31 06:49:33.829 [INFO] [7116] 自检：demo-shot=light-settings-triggers
+2026-12-31 06:49:33.957 [INFO] [7116] 设置：直达规则
+2026-12-31 06:49:34.902 [INFO] [7116] 自检：demo-shot=light-settings-rules
+2026-12-31 06:49:35.021 [INFO] [7116] 设置：快捷键
+2026-12-31 06:49:35.960 [INFO] [7116] 自检：demo-shot=light-settings-shortcuts
+2026-12-31 06:49:36.058 [INFO] [7116] 设置：圆盘
+2026-12-31 06:49:37.000 [INFO] [7116] 自检：demo-shot=light-settings-ring
+2026-12-31 06:49:37.171 [INFO] [7116] 设置：功能
+2026-12-31 06:49:38.117 [INFO] [7116] 自检：demo-shot=light-settings-actions
+2026-12-31 06:49:38.188 [INFO] [7116] 设置：翻译
+2026-12-31 06:49:39.127 [INFO] [7116] 自检：demo-shot=light-settings-translate
+2026-12-31 06:49:39.164 [INFO] [7116] 设置：剪贴板
+2026-12-31 06:49:40.120 [INFO] [7116] 自检：demo-shot=light-settings-clipboard
+2026-12-31 06:49:40.150 [INFO] [7116] 设置：常用短语
+2026-12-31 06:49:41.119 [INFO] [7116] 自检：demo-shot=light-settings-snippets
+2026-12-31 06:49:41.139 [INFO] [7116] 设置：备份与迁移
+2026-12-31 06:49:42.089 [INFO] [7116] 自检：demo-shot=light-settings-backup
+2026-12-31 06:49:42.127 [INFO] [7116] 设置：关于
+2026-12-31 06:49:43.080 [INFO] [7116] 自检：demo-shot=light-settings-about
+2026-12-31 06:49:43.121 [INFO] [7116] 设置：唤起
+2026-12-31 06:49:43.780 [INFO] [7116] 自检：demo-shot=light-settings-triggers-modifier
+2026-12-31 06:49:43.840 [INFO] [7116] 设置：圆盘
+2026-12-31 06:49:44.496 [INFO] [7116] 自检：demo-shot=light-settings-ring-application
+2026-12-31 06:49:44.835 [INFO] [7116] 自检：demo-shot=light-settings-ring-appearance
+2026-12-31 06:49:44.930 [INFO] [7116] 设置：快捷键
+2026-12-31 06:49:45.584 [INFO] [7116] 自检：demo-shot=light-settings-shortcuts-configured
+2026-12-31 06:49:47.399 [INFO] [7116] 自检：demo-shot=light-plugin-editor-javascript
+2026-12-31 06:49:49.474 [INFO] [7116] 自检：demo-shot=light-plugin-editor-shell
+2026-12-31 06:49:50.823 [INFO] [7116] 自检：demo-shot=light-plugin-editor-match
+2026-12-31 06:49:51.547 [INFO] [7116] 自检：demo-shot=light-snippet-editor
+2026-12-31 06:49:52.438 [INFO] [7116] 自检：demo-shot=light-pin
+2026-12-31 06:49:52.718 [INFO] [7116] 框选区域：1 个显示器，自动边缘=False
+2026-12-31 06:49:53.266 [INFO] [7116] 自检：demo-shot=light-region
+2026-12-31 06:49:53.507 [INFO] [7116] 自检：demo-shot=light-region-drag
+2026-12-31 06:49:54.148 [INFO] [7116] 自检：demo-shot=light-annotate
+2026-12-31 06:49:54.494 [INFO] [7116] 自检：demo-shot=light-annotate-background
+2026-12-31 06:49:54.511 [INFO] [7116] 自检：annotation-render=ok
+2026-12-31 06:49:54.513 [INFO] [7116] 自检：annotation-frame=ok
+2026-12-31 06:49:54.964 [INFO] [7116] 自检：demo-shot=light-picker
+2026-12-31 06:49:55.135 [INFO] [7116] 框选区域：1 个显示器，自动边缘=True
+2026-12-31 06:49:55.481 [INFO] [7116] 自检：demo-shot=light-ruler-auto
+2026-12-31 06:49:56.034 [INFO] [7116] 自检：demo-shot=light-ring-twelve
+2026-12-31 06:49:56.665 [INFO] [7116] 自检：demo-shot=light-ring-corner
+2026-12-31 06:49:57.298 [INFO] [7116] 自检：demo-shot=light-ring-circle-disabled
+2026-12-31 06:49:57.416 [INFO] [7116] 全部功能列表已显示
+2026-12-31 06:49:57.877 [INFO] [7116] 自检：demo-shot=light-ring-more
+2026-12-31 06:49:57.877 [INFO] [7116] 全部功能列表：选中 all，搜索「」
+2026-12-31 06:49:58.538 [INFO] [7116] 自检：demo-shot=light-card-copy-failed
+2026-12-31 06:49:59.106 [INFO] [7116] 自检：demo-shot=light-copy-action-recovery
+2026-12-31 06:49:59.475 [INFO] [7116] 自检：demo-shot=light-copy-action-large-recovery
+2026-12-31 06:49:59.525 [INFO] [7116] 自检：copy-feedback-large=ok full=2000000 preview=bounded hidden=cleared
+2026-12-31 06:49:59.528 [INFO] [7116] 自检：copy-feedback=ok
+2026-12-31 06:49:59.571 [INFO] [7116] 设置：通用
+2026-12-31 06:49:59.611 [INFO] [7116] 设置窗口已打开
+2026-12-31 06:50:00.046 [INFO] [7116] 自检：demo-shot=light-settings-save-failed
+2026-12-31 06:50:00.382 [INFO] [7116] 自检：demo-shot=light-settings-save-retried
+2026-12-31 06:50:00.390 [INFO] [7116] 自检：settings-save-feedback=ok
+2026-12-31 06:50:00.442 [INFO] [7116] 设置：通用
+2026-12-31 06:50:00.481 [INFO] [7116] 设置窗口已打开
+2026-12-31 06:50:00.894 [INFO] [7116] 自检：demo-shot=light-settings-search
+2026-12-31 06:50:00.923 [INFO] [7116] 设置：剪贴板
+2026-12-31 06:50:01.229 [INFO] [7116] 自检：demo-shot=light-settings-search-empty
+2026-12-31 06:50:01.256 [INFO] [7116] 设置：剪贴板
+2026-12-31 06:50:01.262 [INFO] [7116] 自检：settings-search=ok
+2026-12-31 06:50:01.312 [INFO] [7116] 设置：通用
+2026-12-31 06:50:01.649 [INFO] [7116] 设置：通用
+2026-12-31 06:50:01.755 [INFO] [7116] 设置：通用
+2026-12-31 06:50:01.852 [INFO] [7116] 设置：通用
+2026-12-31 06:50:01.945 [INFO] [7116] 设置：通用
+2026-12-31 06:50:02.053 [INFO] [7116] 设置：通用
+2026-12-31 06:50:02.136 [INFO] [7116] 设置：唤起
+2026-12-31 06:50:02.213 [INFO] [7116] 设置：唤起
+2026-12-31 06:50:02.289 [INFO] [7116] 设置：唤起
+2026-12-31 06:50:02.491 [INFO] [7116] 设置：直达规则
+2026-12-31 06:50:02.670 [INFO] [7116] 设置：快捷键
+2026-12-31 06:50:02.805 [INFO] [7116] 设置：圆盘
+2026-12-31 06:50:02.952 [INFO] [7116] 设置：圆盘
+2026-12-31 06:50:03.088 [INFO] [7116] 设置：圆盘
+2026-12-31 06:50:03.288 [INFO] [7116] 设置：功能
+2026-12-31 06:50:03.531 [INFO] [7116] 设置：功能
+2026-12-31 06:50:03.648 [INFO] [7116] 设置：翻译
+2026-12-31 06:50:03.734 [INFO] [7116] 设置：剪贴板
+2026-12-31 06:50:03.822 [INFO] [7116] 设置：剪贴板
+2026-12-31 06:50:03.911 [INFO] [7116] 设置：常用短语
+2026-12-31 06:50:03.981 [INFO] [7116] 设置：备份与迁移
+2026-12-31 06:50:04.083 [INFO] [7116] 设置：关于
+2026-12-31 06:50:04.182 [INFO] [7116] 设置：关于
+2026-12-31 06:50:04.305 [INFO] [7116] 设置：剪贴板
+2026-12-31 06:50:04.393 [INFO] [7116] 设置：剪贴板
+2026-12-31 06:50:04.486 [INFO] [7116] 自检：demo-shot=light-settings-search-privacy
+2026-12-31 06:50:04.561 [INFO] [7116] 设置：圆盘
+2026-12-31 06:50:05.039 [INFO] [7116] 自检：demo-shot=light-settings-search-app-ring
+2026-12-31 06:50:05.081 [INFO] [7116] 设置：唤起
+2026-12-31 06:50:05.176 [INFO] [7116] 自检：demo-shot=light-settings-search-trigger-condition
+2026-12-31 06:50:05.209 [INFO] [7116] 设置：剪贴板
+2026-12-31 06:50:05.361 [INFO] [7116] 设置：剪贴板
+2026-12-31 06:50:05.502 [INFO] [7116] 设置：功能
+2026-12-31 06:50:07.773 [INFO] [7116] 设置：剪贴板
+2026-12-31 06:50:07.909 [INFO] [7116] 设置：剪贴板
+2026-12-31 06:50:08.007 [INFO] [7116] 设置：剪贴板
+2026-12-31 06:50:08.044 [INFO] [7116] 自检：settings-targets=ok entries=22 short-window=ok keyboard=ok readonly=ok conditional=ok expand=ok editor=available nav=visible cancel=ok highlight=expired offset=restored
+2026-12-31 06:50:08.566 [INFO] [7116] 自检：demo-shot=light-result-long-preview
+2026-12-31 06:50:09.352 [INFO] [7116] 自检：demo-shot=light-result-long-reading
+2026-12-31 06:50:13.457 [INFO] [7116] 自检：demo-shot=light-result-many-items
+2026-12-31 06:50:14.696 [INFO] [7116] 自检：result-reading=ok bounded=ok full-copy=ok full-replace=ok source=ok rows=ok paging=ok small-workarea=ok loading=cancelled close=released focus=preserved
+2026-12-31 06:50:14.792 [INFO] [7116] 设置：功能
+2026-12-31 06:50:15.452 [INFO] [7116] 设置：功能
+2026-12-31 06:50:15.925 [INFO] [7116] 自检：demo-shot=light-settings-tools-filtered
+2026-12-31 06:50:16.498 [INFO] [7116] 自检：demo-shot=light-settings-tools-disabled
+2026-12-31 06:50:17.125 [INFO] [7116] 自检：demo-shot=light-settings-tools-empty
+2026-12-31 06:50:17.327 [INFO] [7116] 自检：tools-settings=ok counter=live bulk=live filter=readonly scope=matched focus=preserved scroll=preserved locked=on esc=clear
+2026-12-31 06:50:17.392 [INFO] [7116] 设置：通用
+2026-12-31 06:50:18.193 [INFO] [7116] 自检：demo-shot=light-window-workarea-small
+2026-12-31 06:50:18.510 [INFO] [7116] 自检：demo-shot=light-window-workarea-restored
+2026-12-31 06:50:19.796 [INFO] [7116] 自检：window-workarea=ok moved=fit moving=free minimum=restored foreground=preserved normal=only closed=cancelled settings=unchanged
+2026-12-31 06:50:20.119 [INFO] [7116] 自检：demo-shot=light-deferred-new-result
+2026-12-31 06:50:20.438 [INFO] [7116] 自检：demo-shot=light-deferred-latest-result
+2026-12-31 06:50:21.162 [INFO] [7116] 自检：deferred-results=ok latest=preserved closed=cancelled stale-error=ignored current-error=preserved transport=cancelled ocr=guarded copy=preserved toast=preserved dispose=cancelled
+2026-12-31 06:50:23.617 [INFO] [7116] 自检：demo-shot=light-plugin-current-action
+2026-12-31 06:50:23.636 [INFO] [7116] 插件 user-6d41bb364d（shell）：Card，用时 5 ms
+2026-12-31 06:50:24.225 [INFO] [7116] 自检：demo-shot=light-plugin-latest-result
+2026-12-31 06:50:24.932 [INFO] [7116] 自检：demo-shot=light-plugin-loading
+2026-12-31 06:50:25.240 [INFO] [7116] 插件 user-6d41bb364d（shell）：Toast，用时 1 ms
+2026-12-31 06:50:25.642 [INFO] [7116] 插件 user-6d41bb364d（shell）：Card，用时 1 ms
+2026-12-31 06:50:26.239 [INFO] [7116] 自检：plugin-lifetime=ok early-close=cancelled esc=cancelled action=preserved latest=preserved stale-error=ignored current-error=visible loading=visible visible-close=cancelled translation=cancelled dispose=cancelled
+2026-12-31 06:50:26.284 [INFO] [7116] 设置：关于
+2026-12-31 06:50:26.335 [INFO] [7116] 设置窗口已打开
+2026-12-31 06:50:26.662 [INFO] [7116] 自检：demo-shot=light-update-download-progress
+2026-12-31 06:50:26.794 [INFO] [7116] 托盘面板已显示
+2026-12-31 06:50:27.472 [INFO] [7116] 自检：demo-shot=light-update-tray-busy
+2026-12-31 06:50:27.772 [INFO] [7116] 自检：demo-shot=light-update-download-unknown
+2026-12-31 06:50:27.805 [INFO] [7116] 自检：update-feedback=ok known=percent unknown=indeterminate prepare=observed controls=reused focus=preserved scroll=preserved tray=busy package=verified preferences=unchanged
+2026-12-31 06:50:27.856 [INFO] [7116] 设置：翻译
+2026-12-31 06:50:27.907 [INFO] [7116] 设置窗口已打开
+2026-12-31 06:50:27.969 [ERROR] [7116] 保存 Key 失败: System.UnauthorizedAccessException: Access to the path is denied.
+   at System.IO.FileSystem.MoveFile(String sourceFullPath, String destFullPath, Boolean overwrite)
+   at Pop.Core.AtomicFile.WriteAllText(String path, String text, Action beforeReplace) in D:\a\pop-windows\pop-windows\src\Pop.Core\AtomicFile.cs:line 18
+   at Pop.SettingsWindow.<>c__DisplayClass168_0.<TranslatePage>b__3() in D:\a\pop-windows\pop-windows\src\Pop\SettingsWindow.cs:line 778
+2026-12-31 06:50:28.206 [INFO] [7116] 自检：demo-shot=light-secret-save-failed
+2026-12-31 06:50:28.738 [INFO] [7116] 保存了 Microsoft Translator 的 Key
+2026-12-31 06:50:29.091 [INFO] [7116] 自检：demo-shot=light-secret-save-saved
+2026-12-31 06:50:29.132 [ERROR] [7116] 读取保存的 azureTranslatorKey 失败: System.IO.IOException: 无法读取已保存的凭据，原文件未修改。请检查文件或从备份恢复后重试。
+ ---> System.Text.Json.JsonReaderException: 'i' is an invalid start of a value. LineNumber: 0 | BytePositionInLine: 23.
+   at System.Text.Json.ThrowHelper.ThrowJsonReaderException(Utf8JsonReader& json, ExceptionResource resource, Byte nextByte, ReadOnlySpan`1 bytes)
+   at System.Text.Json.Utf8JsonReader.ConsumeValue(Byte marker)
+   at System.Text.Json.Utf8JsonReader.ReadSingleSegment()
+   at System.Text.Json.Utf8JsonReader.Read()
+   at System.Text.Json.JsonDocument.Parse(ReadOnlySpan`1 utf8JsonSpan, JsonReaderOptions readerOptions, MetadataDb& database, StackRowStack& stack)
+   at System.Text.Json.JsonDocument.Parse(ReadOnlyMemory`1 utf8Json, JsonReaderOptions readerOptions, Byte[] extraRentedArrayPoolBytes, PooledByteBufferWriter extraPooledByteBufferWriter)
+   at System.Text.Json.JsonDocument.Parse(ReadOnlyMemory`1 json, JsonDocumentOptions options)
+   at System.Text.Json.JsonDocument.Parse(String json, JsonDocumentOptions options)
+   at Pop.Core.EncryptedSecretFile.Load() in D:\a\pop-windows\pop-windows\src\Pop.Core\EncryptedSecretFile.cs:line 30
+   --- End of inner exception stack trace ---
+   at Pop.Core.EncryptedSecretFile.Load() in D:\a\pop-windows\pop-windows\src\Pop.Core\EncryptedSecretFile.cs:line 40
+   at Pop.Core.EncryptedSecretFile.Read(String name) in D:\a\pop-windows\pop-windows\src\Pop.Core\EncryptedSecretFile.cs:line 11
+   at Pop.SecretStore.Read(String name) in D:\a\pop-windows\pop-windows\src\Pop\SecretStore.cs:line 49
+2026-12-31 06:50:29.147 [INFO] [7116] 设置：翻译
+2026-12-31 06:50:29.192 [INFO] [7116] 设置窗口已打开
+2026-12-31 06:50:29.541 [INFO] [7116] 自检：demo-shot=light-secret-read-unavailable
+2026-12-31 06:50:29.544 [ERROR] [7116] 保存 Key 失败: System.IO.IOException: 无法读取已保存的凭据，原文件未修改。请检查文件或从备份恢复后重试。
+ ---> System.Text.Json.JsonReaderException: 'i' is an invalid start of a value. LineNumber: 0 | BytePositionInLine: 23.
+   at System.Text.Json.ThrowHelper.ThrowJsonReaderException(Utf8JsonReader& json, ExceptionResource resource, Byte nextByte, ReadOnlySpan`1 bytes)
+   at System.Text.Json.Utf8JsonReader.ConsumeValue(Byte marker)
+   at System.Text.Json.Utf8JsonReader.ReadSingleSegment()
+   at System.Text.Json.Utf8JsonReader.Read()
+   at System.Text.Json.JsonDocument.Parse(ReadOnlySpan`1 utf8JsonSpan, JsonReaderOptions readerOptions, MetadataDb& database, StackRowStack& stack)
+   at System.Text.Json.JsonDocument.Parse(ReadOnlyMemory`1 utf8Json, JsonReaderOptions readerOptions, Byte[] extraRentedArrayPoolBytes, PooledByteBufferWriter extraPooledByteBufferWriter)
+   at System.Text.Json.JsonDocument.Parse(ReadOnlyMemory`1 json, JsonDocumentOptions options)
+   at System.Text.Json.JsonDocument.Parse(String json, JsonDocumentOptions options)
+   at Pop.Core.EncryptedSecretFile.Load() in D:\a\pop-windows\pop-windows\src\Pop.Core\EncryptedSecretFile.cs:line 30
+   --- End of inner exception stack trace ---
+   at Pop.Core.EncryptedSecretFile.Load() in D:\a\pop-windows\pop-windows\src\Pop.Core\EncryptedSecretFile.cs:line 40
+   at Pop.Core.EncryptedSecretFile.Set(String name, String encrypted) in D:\a\pop-windows\pop-windows\src\Pop.Core\EncryptedSecretFile.cs:line 15
+   at Pop.SettingsWindow.<>c__DisplayClass168_0.<TranslatePage>b__3() in D:\a\pop-windows\pop-windows\src\Pop\SettingsWindow.cs:line 778
+2026-12-31 06:50:29.547 [ERROR] [7116] 读取保存的 azureTranslatorKey 失败: System.IO.IOException: 无法读取已保存的凭据，原文件未修改。请检查文件或从备份恢复后重试。
+ ---> System.Text.Json.JsonReaderException: 'i' is an invalid start of a value. LineNumber: 0 | BytePositionInLine: 23.
+   at System.Text.Json.ThrowHelper.ThrowJsonReaderException(Utf8JsonReader& json, ExceptionResource resource, Byte nextByte, ReadOnlySpan`1 bytes)
+   at System.Text.Json.Utf8JsonReader.ConsumeValue(Byte marker)
+   at System.Text.Json.Utf8JsonReader.ReadSingleSegment()
+   at System.Text.Json.Utf8JsonReader.Read()
+   at System.Text.Json.JsonDocument.Parse(ReadOnlySpan`1 utf8JsonSpan, JsonReaderOptions readerOptions, MetadataDb& database, StackRowStack& stack)
+   at System.Text.Json.JsonDocument.Parse(ReadOnlyMemory`1 utf8Json, JsonReaderOptions readerOptions, Byte[] extraRentedArrayPoolBytes, PooledByteBufferWriter extraPooledByteBufferWriter)
+   at System.Text.Json.JsonDocument.Parse(ReadOnlyMemory`1 json, JsonDocumentOptions options)
+   at System.Text.Json.JsonDocument.Parse(String json, JsonDocumentOptions options)
+   at Pop.Core.EncryptedSecretFile.Load() in D:\a\pop-windows\pop-windows\src\Pop.Core\EncryptedSecretFile.cs:line 30
+   --- End of inner exception stack trace ---
+   at Pop.Core.EncryptedSecretFile.Load() in D:\a\pop-windows\pop-windows\src\Pop.Core\EncryptedSecretFile.cs:line 40
+   at Pop.Core.EncryptedSecretFile.Read(String name) in D:\a\pop-windows\pop-windows\src\Pop.Core\EncryptedSecretFile.cs:line 11
+   at Pop.SecretStore.Read(String name) in D:\a\pop-windows\pop-windows\src\Pop\SecretStore.cs:line 49
+2026-12-31 06:50:29.781 [INFO] [7116] 自检：demo-shot=light-secret-translation-unavailable
+2026-12-31 06:50:29.792 [INFO] [7116] 自检：secret-save=ok failed=retained original=preserved retry=saved dpapi=roundtrip disk=encrypted unknown=preserved corrupt=preserved read-error=visible translation-error=visible temp=clean preferences=restored
+2026-12-31 06:50:30.070 [INFO] [7116] 自检：demo-shot=light-diff-input-initial-limit
+2026-12-31 06:50:30.340 [INFO] [7116] 自检：demo-shot=light-diff-input-recovered
+2026-12-31 06:50:30.595 [INFO] [7116] 自检：demo-shot=light-diff-input-paste-limit
+2026-12-31 06:50:30.849 [INFO] [7116] 自检：demo-shot=light-diff-input-stale-cleared
+2026-12-31 06:50:30.900 [INFO] [7116] 自检：diff-input=ok initial=bounded missing=blocked recovered=compared paste-event=rejected normal-event=allowed input=retained stale=cleared rules=invalidated lines=bounded
+2026-12-31 06:50:30.983 [INFO] [7116] 插件 user-a436b1b4ac（shell）：Toast，用时 2 ms
+2026-12-31 06:50:31.277 [INFO] [7116] 自检：demo-shot=light-notice-error
+2026-12-31 06:50:31.315 [INFO] [7116] 自检：notice-feedback=ok failure=distinct
+2026-12-31 06:50:31.358 [INFO] [7116] 设置：通用
+2026-12-31 06:50:31.400 [INFO] [7116] 设置窗口已打开
+2026-12-31 06:50:31.890 [INFO] [7116] 自检：demo-shot=light-usage-guide
+2026-12-31 06:50:32.143 [INFO] [7116] 自检：demo-shot=light-usage-guide-paused
+2026-12-31 06:50:32.190 [INFO] [7116] 设置：剪贴板
+2026-12-31 06:50:32.190 [INFO] [7116] 自检：usage-guide=ok readonly=ok live-state=ok navigation=ok
+2026-12-31 06:50:32.242 [INFO] [7116] 设置：备份与迁移
+2026-12-31 06:50:32.276 [INFO] [7116] 设置窗口已打开
+2026-12-31 06:50:32.826 [INFO] [7116] 自检：demo-shot=light-backup-preview
+2026-12-31 06:50:33.203 [INFO] [7116] 自检：demo-shot=light-backup-preview-unchanged
+2026-12-31 06:50:33.218 [INFO] [7116] 自检：backup-preview=ok cancel=ok unchanged=ok
+2026-12-31 06:50:33.294 [INFO] [7116] 托盘面板已显示
+2026-12-31 06:50:33.792 [INFO] [7116] 自检：demo-shot=light-settings-recovery-tray
+2026-12-31 06:50:34.042 [INFO] [7116] 设置：通用
+2026-12-31 06:50:34.088 [INFO] [7116] 设置窗口已打开
+2026-12-31 06:50:34.592 [INFO] [7116] 自检：demo-shot=light-settings-recovery-needed
+2026-12-31 06:50:34.594 [ERROR] [7116] 保存设置失败: System.IO.IOException: Cannot create 'C:\Users\runneradmin\AppData\Local\Temp\pop-settings-recovery-f4c0dfea0446450cb6e5ff2c7bca521d\Recovery' because a file or directory with the same name already exists.
+   at System.IO.FileSystem.CreateDirectory(String fullPath, Byte[] securityDescriptor)
+   at System.IO.Directory.CreateDirectory(String path)
+   at Pop.Core.SettingsDocument.PreserveOriginal() in D:\a\pop-windows\pop-windows\src\Pop.Core\SettingsDocument.cs:line 83
+   at Pop.Core.SettingsDocument.Save(AppSettings settings) in D:\a\pop-windows\pop-windows\src\Pop.Core\SettingsDocument.cs:line 72
+   at Pop.App.SaveSettings() in D:\a\pop-windows\pop-windows\src\Pop\App.cs:line 464
+2026-12-31 06:50:34.830 [INFO] [7116] 自检：demo-shot=light-settings-recovery-blocked
+2026-12-31 06:50:35.604 [INFO] [7116] 自检：demo-shot=light-settings-recovery-saved
+2026-12-31 06:50:35.654 [ERROR] [7116] 保存设置失败: Pop.Core.SettingsFileChangedException: 原设置文件已变化或现已可读取，请重新读取设置后再保存
+   at Pop.Core.SettingsDocument.ReadOriginal() in D:\a\pop-windows\pop-windows\src\Pop.Core\SettingsDocument.cs:line 112
+   at Pop.Core.SettingsDocument.PreserveOriginal() in D:\a\pop-windows\pop-windows\src\Pop.Core\SettingsDocument.cs:line 81
+   at Pop.Core.SettingsDocument.Save(AppSettings settings) in D:\a\pop-windows\pop-windows\src\Pop.Core\SettingsDocument.cs:line 72
+   at Pop.App.SaveSettings() in D:\a\pop-windows\pop-windows\src\Pop\App.cs:line 464
+2026-12-31 06:50:35.694 [INFO] [7116] 插件有变化：现在 3 个
+2026-12-31 06:50:35.919 [INFO] [7116] 自检：demo-shot=light-settings-recovery-conflict
+2026-12-31 06:50:36.174 [INFO] [7116] 自检：demo-shot=light-settings-recovery-missing
+2026-12-31 06:50:36.176 [INFO] [7116] 自检：settings-recovery=ok preserve=ok retry=ok import=ok conflict=ok reload=ok missing=preserved
+2026-12-31 06:50:36.237 [INFO] [7116] 设置：通用
+2026-12-31 06:50:37.139 [INFO] [7116] 自检：demo-shot=light-settings-startup-confirmed
+2026-12-31 06:50:37.194 [INFO] [7116] 设置：通用
+2026-12-31 06:50:37.694 [INFO] [7116] 更改开机启动失败：演示：没有写入权限
+2026-12-31 06:50:38.078 [INFO] [7116] 自检：demo-shot=light-settings-startup-denied
+2026-12-31 06:50:38.120 [INFO] [7116] 无法读取开机启动设置：演示：暂时无法读取
+2026-12-31 06:50:38.135 [INFO] [7116] 设置：通用
+2026-12-31 06:50:38.667 [INFO] [7116] 自检：demo-shot=light-settings-startup-unknown
+2026-12-31 06:50:38.723 [INFO] [7116] 设置：通用
+2026-12-31 06:50:38.968 [INFO] [7116] Windows 中的启动项没有变为请求的状态，请重新读取后重试
+2026-12-31 06:50:38.978 [INFO] [7116] 自检：startup-feedback=ok confirmed=ok denied=actual unknown=disabled reload=ok mismatch=detected
+2026-12-31 06:50:39.024 [INFO] [7116] 设置：通用
+2026-12-31 06:50:39.090 [INFO] [7116] 设置窗口已打开
+2026-12-31 06:50:40.274 [INFO] [7116] 自检：demo-shot=light-settings-pending-save
+2026-12-31 06:50:40.732 [INFO] [7116] 自检：settings-batching=ok burst=10 writes=1 retry=ok close-flush=ok
+2026-12-31 06:50:40.747 [INFO] [7116] 自检：demo-done
+2026-12-31 06:50:41.771 [INFO] [1504] 插件：3 个
+2026-12-31 06:50:41.780 [INFO] [1504] 演示模式：dark，屏幕 1024×768，截图存到 screenshots/ui
+2026-12-31 06:50:44.924 [INFO] [1504] 自检：screen-snapshot=ok
+2026-12-31 06:50:44.925 [INFO] [1504] 自检：performance: screen=1920x1080 png-ms=47.657 direct-ms=1.191 png-managed-bytes=817160 direct-managed-bytes=624
+2026-12-31 06:50:44.926 [INFO] [1504] 自检：performance: screen=3840x2160 png-ms=187.258 direct-ms=7.084 png-managed-bytes=3504416 direct-managed-bytes=624
+2026-12-31 06:50:44.926 [INFO] [1504] 自检：text-preview=ok
+2026-12-31 06:50:44.926 [INFO] [1504] 自检：performance: preview-chars=1800000 split-ms=6.884 prefix-ms=0.007 split-managed-bytes=11400680 prefix-managed-bytes=1664
+2026-12-31 06:50:44.926 [INFO] [1504] 自检：bounded-settings-preview=ok ring=ok snippets=ok
+2026-12-31 06:50:44.927 [INFO] [1504] 自检：performance: additional-preview-chars=1800000 ring-managed-bytes=656 snippet-settings-managed-bytes=1080
+2026-12-31 06:50:44.927 [INFO] [1504] 自检：performance: file-count=10000 split-ms=13.19 summary-ms=0.346 split-managed-bytes=1920208 summary-managed-bytes=320
+2026-12-31 06:50:44.927 [INFO] [1504] 自检：list-content=ok files=10000 snippets=ok
+2026-12-31 06:50:44.928 [INFO] [1504] 自检：performance: snippet-chars=90000 concat-ms=0.88 search-ms=0.011 concat-managed-bytes=1220160 search-managed-bytes=72 replace-managed-bytes=400088 preview-managed-bytes=2144
+2026-12-31 06:50:44.928 [INFO] [1504] 自检：plugin-match=ok graphemes=ok bounded=ok
+2026-12-31 06:50:44.929 [INFO] [1504] 自检：performance: plugin-match-chars=300000 whole-ms=12.045 bounded-ms=0.001 whole-managed-bytes=1200096 bounded-managed-bytes=40
+2026-12-31 06:50:44.929 [INFO] [1504] 自检：plugin-output=ok toast=ok environment=ok error=ok
+2026-12-31 06:50:44.929 [INFO] [1504] 自检：performance: plugin-toast-chars=1100000 split-managed-bytes=6400240 prefix-managed-bytes=128
+2026-12-31 06:50:44.930 [INFO] [1504] 自检：performance: plugin-environment-chars=2000000 whole-managed-bytes=8064304 bounded-managed-bytes=64280
+2026-12-31 06:50:44.930 [INFO] [1504] 自检：performance: plugin-error-chars=2000000 whole-managed-bytes=8001120 bounded-managed-bytes=1096
+2026-12-31 06:50:44.930 [INFO] [1504] 自检：clipboard-hash=ok utf8=ok bounded=ok
+2026-12-31 06:50:44.931 [INFO] [1504] 自检：performance: clipboard-hash-chars=500000 whole-ms=2.027 chunked-ms=1.695 whole-managed-bytes=1500584 chunked-managed-bytes=960
+2026-12-31 06:50:45.511 [INFO] [1504] 自检：list-navigation=ok rows=100 updated=6 moves=3
+2026-12-31 06:50:45.511 [INFO] [1504] 自检：list-selection=ok filtered=ok shortcuts=ok empty=ok
+2026-12-31 06:50:45.512 [INFO] [1504] 自检：overlay-release=ok reopen=ok
+2026-12-31 06:50:45.559 [INFO] [1504] 自检：clipboard-thumbnails=ok bounded=256 pixels=96 workers=2 cancellation=ok
+2026-12-31 06:50:45.657 [INFO] [1504] 自检：native-tray=ok keyboard=ok restart=ok dispose=ok monitors=ok
+2026-12-31 06:50:46.039 [INFO] [1504] 自检：list-sizing=ok compact=ok workarea=ok scroll=ok
+2026-12-31 06:50:47.115 [INFO] [1504] 自检：plugin-editor=ok restart=ok stop=ok copy-full=ok close=ok length=ok pending-numbers=ok
+2026-12-31 06:50:47.118 [INFO] [1504] 自检：icons-compatible=ok pages=ok legacy=ok fallback=ok
+2026-12-31 06:50:47.127 [INFO] [1504] 自检：clipboard-ownership=ok restore=ok replacement=preserved fallback=preserved
+2026-12-31 06:50:48.419 [INFO] [1504] 自检：clipboard-recording=ok disabled=unread queued=cancelled queued-result=cancelled rapid-toggle=fresh reenabled=complete
+2026-12-31 06:50:48.593 [INFO] [1504] 自检：clipboard-policy-stage=delayed renders=1 captured=1 sequence-before=708 sequence-after=708
+2026-12-31 06:50:49.432 [INFO] [1504] 自检：clipboard-policy=ok private-replacement=unread excluded=unread policy=cancelled equivalent=preserved delayed=complete reenabled=fresh
+2026-12-31 06:50:50.107 [INFO] [1504] 选区复制来源或交互已变化，保留当前剪贴板
+2026-12-31 06:50:50.582 [INFO] [1504] 本次模拟复制晚到了 194 ms，已还原剪贴板
+2026-12-31 06:50:50.783 [INFO] [1504] 自检：selection-copy-stage=normal late user-history menu
+2026-12-31 06:50:50.915 [INFO] [1504] 选区复制来源或交互已变化，保留当前剪贴板
+2026-12-31 06:50:51.402 [INFO] [1504] 选区复制来源或交互已变化，保留当前剪贴板
+2026-12-31 06:50:51.423 [INFO] [1504] 自检：selection-copy-stage=foreign-process unknown-owner newer-read
+2026-12-31 06:50:51.661 [ERROR] [1504] 打不开剪贴板
+2026-12-31 06:50:51.665 [INFO] [1504] 自检：selection-copy-stage=focus lock snapshot
+2026-12-31 06:50:51.764 [INFO] [1504] 自检：selection-copy=ok real-copy=ok normal=restored late=restored user-copy=preserved menu=preserved history=recorded owner=checked foreign-process=preserved lock=checked snapshot=required newer-read=cancelled dispose=cancelled
+2026-12-31 06:50:52.292 [INFO] [1504] 自检：demo-shot=dark-snippets
+2026-12-31 06:50:53.145 [INFO] [1504] 自检：demo-shot=dark-text-diff
+2026-12-31 06:50:53.795 [INFO] [1504] 自检：demo-shot=dark-keep-awake
+2026-12-31 06:50:54.429 [INFO] [1504] 自检：demo-shot=dark-selection-toolbar
+2026-12-31 06:50:55.240 [INFO] [1504] 自检：demo-shot=dark-ring
+2026-12-31 06:50:55.698 [INFO] [1504] 自检：demo-shot=dark-ring-highlight
+2026-12-31 06:50:56.159 [INFO] [1504] 自检：demo-shot=dark-ring-link
+2026-12-31 06:50:57.140 [INFO] [1504] 自检：demo-shot=dark-card-translate
+2026-12-31 06:50:58.034 [INFO] [1504] 自检：demo-shot=dark-card-dictionary
+2026-12-31 06:50:58.914 [INFO] [1504] 自检：demo-shot=dark-card-identifier
+2026-12-31 06:50:59.849 [INFO] [1504] 自检：demo-shot=dark-card-translating
+2026-12-31 06:51:00.701 [INFO] [1504] 自检：demo-shot=dark-card-math
+2026-12-31 06:51:01.578 [INFO] [1504] 自检：demo-shot=dark-card-unit
+2026-12-31 06:51:02.410 [INFO] [1504] 自检：demo-shot=dark-card-color
+2026-12-31 06:51:03.272 [INFO] [1504] 自检：demo-shot=dark-card-time
+2026-12-31 06:51:04.127 [INFO] [1504] 自检：demo-shot=dark-card-count
+2026-12-31 06:51:04.982 [INFO] [1504] 自检：demo-shot=dark-card-codec
+2026-12-31 06:51:05.823 [INFO] [1504] 自检：demo-shot=dark-card-long
+2026-12-31 06:51:06.673 [INFO] [1504] 自检：demo-shot=dark-card-jwt
+2026-12-31 06:51:07.360 [INFO] [1504] 自检：demo-shot=dark-toast
+2026-12-31 06:51:09.067 [INFO] [1504] 全部功能列表已显示
+2026-12-31 06:51:09.622 [INFO] [1504] 自检：demo-shot=dark-list
+2026-12-31 06:51:10.110 [INFO] [1504] 自检：demo-shot=dark-list-search
+2026-12-31 06:51:10.664 [INFO] [1504] 剪贴板历史已显示
+2026-12-31 06:51:11.209 [INFO] [1504] 自检：demo-shot=dark-history
+2026-12-31 06:51:11.644 [INFO] [1504] 自检：demo-shot=dark-history-images
+2026-12-31 06:51:11.961 [INFO] [1504] 自检：demo-shot=dark-history-filter-empty
+2026-12-31 06:51:12.277 [INFO] [1504] 自检：demo-shot=dark-history-pinned-image
+2026-12-31 06:51:12.673 [INFO] [1504] 自检：demo-shot=dark-history-pinned
+2026-12-31 06:51:12.983 [INFO] [1504] 剪贴板历史已显示
+2026-12-31 06:51:13.211 [INFO] [1504] 自检：history-filters=ok search=ok pinned=ok empty=ok shortcuts=ok reopen=ok
+2026-12-31 06:51:13.568 [INFO] [1504] 托盘面板已显示
+2026-12-31 06:51:14.114 [INFO] [1504] 自检：demo-shot=dark-flyout
+2026-12-31 06:51:14.508 [INFO] [1504] 托盘面板已显示
+2026-12-31 06:51:15.004 [INFO] [1504] 自检：demo-shot=dark-tray-controls-enabled
+2026-12-31 06:51:16.154 [INFO] [1504] 自检：demo-shot=dark-tray-controls-paused
+2026-12-31 06:51:16.579 [INFO] [1504] 设置：通用
+2026-12-31 06:51:16.627 [INFO] [1504] 设置窗口已打开
+2026-12-31 06:51:16.792 [INFO] [1504] 托盘面板已显示
+2026-12-31 06:51:17.958 [INFO] [1504] 自检：demo-shot=dark-tray-controls-short
+2026-12-31 06:51:17.966 [INFO] [1504] 自检：tray-controls=ok state=visible toggle=real tab=working focus=preserved scroll=preserved short=visible rows=invoke settings=opened mode=restored preferences=restored
+2026-12-31 06:51:18.008 [INFO] [1504] 设置：通用
+2026-12-31 06:51:18.051 [INFO] [1504] 设置窗口已打开
+2026-12-31 06:51:19.012 [INFO] [1504] 自检：demo-shot=dark-settings-general
+2026-12-31 06:51:19.049 [INFO] [1504] 设置：唤起
+2026-12-31 06:51:20.005 [INFO] [1504] 自检：demo-shot=dark-settings-triggers
+2026-12-31 06:51:20.135 [INFO] [1504] 设置：直达规则
+2026-12-31 06:51:21.079 [INFO] [1504] 自检：demo-shot=dark-settings-rules
+2026-12-31 06:51:21.197 [INFO] [1504] 设置：快捷键
+2026-12-31 06:51:22.153 [INFO] [1504] 自检：demo-shot=dark-settings-shortcuts
+2026-12-31 06:51:22.253 [INFO] [1504] 设置：圆盘
+2026-12-31 06:51:23.197 [INFO] [1504] 自检：demo-shot=dark-settings-ring
+2026-12-31 06:51:23.383 [INFO] [1504] 设置：功能
+2026-12-31 06:51:24.325 [INFO] [1504] 自检：demo-shot=dark-settings-actions
+2026-12-31 06:51:24.396 [INFO] [1504] 设置：翻译
+2026-12-31 06:51:25.348 [INFO] [1504] 自检：demo-shot=dark-settings-translate
+2026-12-31 06:51:25.385 [INFO] [1504] 设置：剪贴板
+2026-12-31 06:51:26.327 [INFO] [1504] 自检：demo-shot=dark-settings-clipboard
+2026-12-31 06:51:26.358 [INFO] [1504] 设置：常用短语
+2026-12-31 06:51:27.311 [INFO] [1504] 自检：demo-shot=dark-settings-snippets
+2026-12-31 06:51:27.331 [INFO] [1504] 设置：备份与迁移
+2026-12-31 06:51:28.272 [INFO] [1504] 自检：demo-shot=dark-settings-backup
+2026-12-31 06:51:28.310 [INFO] [1504] 设置：关于
+2026-12-31 06:51:29.262 [INFO] [1504] 自检：demo-shot=dark-settings-about
+2026-12-31 06:51:29.293 [INFO] [1504] 设置：唤起
+2026-12-31 06:51:29.946 [INFO] [1504] 自检：demo-shot=dark-settings-triggers-modifier
+2026-12-31 06:51:30.066 [INFO] [1504] 设置：圆盘
+2026-12-31 06:51:30.708 [INFO] [1504] 自检：demo-shot=dark-settings-ring-application
+2026-12-31 06:51:31.059 [INFO] [1504] 自检：demo-shot=dark-settings-ring-appearance
+2026-12-31 06:51:31.152 [INFO] [1504] 设置：快捷键
+2026-12-31 06:51:31.793 [INFO] [1504] 自检：demo-shot=dark-settings-shortcuts-configured
+2026-12-31 06:51:33.609 [INFO] [1504] 自检：demo-shot=dark-plugin-editor-javascript
+2026-12-31 06:51:35.672 [INFO] [1504] 自检：demo-shot=dark-plugin-editor-shell
+2026-12-31 06:51:37.029 [INFO] [1504] 自检：demo-shot=dark-plugin-editor-match
+2026-12-31 06:51:37.756 [INFO] [1504] 自检：demo-shot=dark-snippet-editor
+2026-12-31 06:51:38.664 [INFO] [1504] 自检：demo-shot=dark-pin
+2026-12-31 06:51:38.976 [INFO] [1504] 框选区域：1 个显示器，自动边缘=False
+2026-12-31 06:51:39.525 [INFO] [1504] 自检：demo-shot=dark-region
+2026-12-31 06:51:39.781 [INFO] [1504] 自检：demo-shot=dark-region-drag
+2026-12-31 06:51:40.421 [INFO] [1504] 自检：demo-shot=dark-annotate
+2026-12-31 06:51:40.768 [INFO] [1504] 自检：demo-shot=dark-annotate-background
+2026-12-31 06:51:40.788 [INFO] [1504] 自检：annotation-render=ok
+2026-12-31 06:51:40.791 [INFO] [1504] 自检：annotation-frame=ok
+2026-12-31 06:51:41.233 [INFO] [1504] 自检：demo-shot=dark-picker
+2026-12-31 06:51:41.340 [INFO] [1504] 框选区域：1 个显示器，自动边缘=True
+2026-12-31 06:51:41.686 [INFO] [1504] 自检：demo-shot=dark-ruler-auto
+2026-12-31 06:51:42.257 [INFO] [1504] 自检：demo-shot=dark-ring-twelve
+2026-12-31 06:51:42.889 [INFO] [1504] 自检：demo-shot=dark-ring-corner
+2026-12-31 06:51:43.521 [INFO] [1504] 自检：demo-shot=dark-ring-circle-disabled
+2026-12-31 06:51:43.641 [INFO] [1504] 全部功能列表已显示
+2026-12-31 06:51:44.082 [INFO] [1504] 自检：demo-shot=dark-ring-more
+2026-12-31 06:51:44.083 [INFO] [1504] 全部功能列表：选中 all，搜索「」
+2026-12-31 06:51:44.731 [INFO] [1504] 自检：demo-shot=dark-card-copy-failed
+2026-12-31 06:51:45.297 [INFO] [1504] 自检：demo-shot=dark-copy-action-recovery
+2026-12-31 06:51:45.679 [INFO] [1504] 自检：demo-shot=dark-copy-action-large-recovery
+2026-12-31 06:51:45.731 [INFO] [1504] 自检：copy-feedback-large=ok full=2000000 preview=bounded hidden=cleared
+2026-12-31 06:51:45.735 [INFO] [1504] 自检：copy-feedback=ok
+2026-12-31 06:51:45.784 [INFO] [1504] 设置：通用
+2026-12-31 06:51:45.835 [INFO] [1504] 设置窗口已打开
+2026-12-31 06:51:46.269 [INFO] [1504] 自检：demo-shot=dark-settings-save-failed
+2026-12-31 06:51:46.610 [INFO] [1504] 自检：demo-shot=dark-settings-save-retried
+2026-12-31 06:51:46.620 [INFO] [1504] 自检：settings-save-feedback=ok
+2026-12-31 06:51:46.689 [INFO] [1504] 设置：通用
+2026-12-31 06:51:46.738 [INFO] [1504] 设置窗口已打开
+2026-12-31 06:51:47.158 [INFO] [1504] 自检：demo-shot=dark-settings-search
+2026-12-31 06:51:47.199 [INFO] [1504] 设置：剪贴板
+2026-12-31 06:51:47.512 [INFO] [1504] 自检：demo-shot=dark-settings-search-empty
+2026-12-31 06:51:47.548 [INFO] [1504] 设置：剪贴板
+2026-12-31 06:51:47.563 [INFO] [1504] 自检：settings-search=ok
+2026-12-31 06:51:47.636 [INFO] [1504] 设置：通用
+2026-12-31 06:51:48.023 [INFO] [1504] 设置：通用
+2026-12-31 06:51:48.135 [INFO] [1504] 设置：通用
+2026-12-31 06:51:48.274 [INFO] [1504] 设置：通用
+2026-12-31 06:51:48.386 [INFO] [1504] 设置：通用
+2026-12-31 06:51:48.526 [INFO] [1504] 设置：通用
+2026-12-31 06:51:48.626 [INFO] [1504] 设置：唤起
+2026-12-31 06:51:48.718 [INFO] [1504] 设置：唤起
+2026-12-31 06:51:48.801 [INFO] [1504] 设置：唤起
+2026-12-31 06:51:48.981 [INFO] [1504] 设置：直达规则
+2026-12-31 06:51:49.188 [INFO] [1504] 设置：快捷键
+2026-12-31 06:51:49.329 [INFO] [1504] 设置：圆盘
+2026-12-31 06:51:49.469 [INFO] [1504] 设置：圆盘
+2026-12-31 06:51:49.621 [INFO] [1504] 设置：圆盘
+2026-12-31 06:51:49.843 [INFO] [1504] 设置：功能
+2026-12-31 06:51:50.096 [INFO] [1504] 设置：功能
+2026-12-31 06:51:50.218 [INFO] [1504] 设置：翻译
+2026-12-31 06:51:50.302 [INFO] [1504] 设置：剪贴板
+2026-12-31 06:51:50.389 [INFO] [1504] 设置：剪贴板
+2026-12-31 06:51:50.477 [INFO] [1504] 设置：常用短语
+2026-12-31 06:51:50.549 [INFO] [1504] 设置：备份与迁移
+2026-12-31 06:51:50.638 [INFO] [1504] 设置：关于
+2026-12-31 06:51:50.731 [INFO] [1504] 设置：关于
+2026-12-31 06:51:50.859 [INFO] [1504] 设置：剪贴板
+2026-12-31 06:51:50.946 [INFO] [1504] 设置：剪贴板
+2026-12-31 06:51:51.038 [INFO] [1504] 自检：demo-shot=dark-settings-search-privacy
+2026-12-31 06:51:51.112 [INFO] [1504] 设置：圆盘
+2026-12-31 06:51:51.630 [INFO] [1504] 自检：demo-shot=dark-settings-search-app-ring
+2026-12-31 06:51:51.670 [INFO] [1504] 设置：唤起
+2026-12-31 06:51:51.746 [INFO] [1504] 自检：demo-shot=dark-settings-search-trigger-condition
+2026-12-31 06:51:51.780 [INFO] [1504] 设置：剪贴板
+2026-12-31 06:51:51.895 [INFO] [1504] 设置：剪贴板
+2026-12-31 06:51:52.053 [INFO] [1504] 设置：功能
+2026-12-31 06:51:54.352 [INFO] [1504] 设置：剪贴板
+2026-12-31 06:51:54.477 [INFO] [1504] 设置：剪贴板
+2026-12-31 06:51:54.576 [INFO] [1504] 设置：剪贴板
+2026-12-31 06:51:54.597 [INFO] [1504] 自检：settings-targets=ok entries=22 short-window=ok keyboard=ok readonly=ok conditional=ok expand=ok editor=available nav=visible cancel=ok highlight=expired offset=restored
+2026-12-31 06:51:55.081 [INFO] [1504] 自检：demo-shot=dark-result-long-preview
+2026-12-31 06:51:55.901 [INFO] [1504] 自检：demo-shot=dark-result-long-reading
+2026-12-31 06:51:59.973 [INFO] [1504] 自检：demo-shot=dark-result-many-items
+2026-12-31 06:52:01.189 [INFO] [1504] 自检：result-reading=ok bounded=ok full-copy=ok full-replace=ok source=ok rows=ok paging=ok small-workarea=ok loading=cancelled close=released focus=preserved
+2026-12-31 06:52:01.295 [INFO] [1504] 设置：功能
+2026-12-31 06:52:01.943 [INFO] [1504] 设置：功能
+2026-12-31 06:52:02.416 [INFO] [1504] 自检：demo-shot=dark-settings-tools-filtered
+2026-12-31 06:52:02.994 [INFO] [1504] 自检：demo-shot=dark-settings-tools-disabled
+2026-12-31 06:52:03.629 [INFO] [1504] 自检：demo-shot=dark-settings-tools-empty
+2026-12-31 06:52:03.825 [INFO] [1504] 自检：tools-settings=ok counter=live bulk=live filter=readonly scope=matched focus=preserved scroll=preserved locked=on esc=clear
+2026-12-31 06:52:03.872 [INFO] [1504] 设置：通用
+2026-12-31 06:52:04.647 [INFO] [1504] 自检：demo-shot=dark-window-workarea-small
+2026-12-31 06:52:04.964 [INFO] [1504] 自检：demo-shot=dark-window-workarea-restored
+2026-12-31 06:52:06.232 [INFO] [1504] 自检：window-workarea=ok moved=fit moving=free minimum=restored foreground=preserved normal=only closed=cancelled settings=unchanged
+2026-12-31 06:52:06.555 [INFO] [1504] 自检：demo-shot=dark-deferred-new-result
+2026-12-31 06:52:06.875 [INFO] [1504] 自检：demo-shot=dark-deferred-latest-result
+2026-12-31 06:52:07.583 [INFO] [1504] 自检：deferred-results=ok latest=preserved closed=cancelled stale-error=ignored current-error=preserved transport=cancelled ocr=guarded copy=preserved toast=preserved dispose=cancelled
+2026-12-31 06:52:09.884 [INFO] [1504] 自检：demo-shot=dark-plugin-current-action
+2026-12-31 06:52:09.903 [INFO] [1504] 插件 user-a630144e7e（shell）：Card，用时 5 ms
+2026-12-31 06:52:10.520 [INFO] [1504] 自检：demo-shot=dark-plugin-latest-result
+2026-12-31 06:52:11.197 [INFO] [1504] 自检：demo-shot=dark-plugin-loading
+2026-12-31 06:52:11.489 [INFO] [1504] 插件 user-a630144e7e（shell）：Toast，用时 1 ms
+2026-12-31 06:52:11.741 [INFO] [1504] 插件 user-a630144e7e（shell）：Card，用时 1 ms
+2026-12-31 06:52:12.271 [INFO] [1504] 自检：plugin-lifetime=ok early-close=cancelled esc=cancelled action=preserved latest=preserved stale-error=ignored current-error=visible loading=visible visible-close=cancelled translation=cancelled dispose=cancelled
+2026-12-31 06:52:12.315 [INFO] [1504] 设置：关于
+2026-12-31 06:52:12.356 [INFO] [1504] 设置窗口已打开
+2026-12-31 06:52:12.678 [INFO] [1504] 自检：demo-shot=dark-update-download-progress
+2026-12-31 06:52:12.793 [INFO] [1504] 托盘面板已显示
+2026-12-31 06:52:13.074 [INFO] [1504] 自检：demo-shot=dark-update-tray-busy
+2026-12-31 06:52:13.420 [INFO] [1504] 自检：demo-shot=dark-update-download-unknown
+2026-12-31 06:52:13.440 [INFO] [1504] 自检：update-feedback=ok known=percent unknown=indeterminate prepare=observed controls=reused focus=preserved scroll=preserved tray=busy package=verified preferences=unchanged
+2026-12-31 06:52:13.492 [INFO] [1504] 设置：翻译
+2026-12-31 06:52:13.540 [INFO] [1504] 设置窗口已打开
+2026-12-31 06:52:13.603 [ERROR] [1504] 保存 Key 失败: System.UnauthorizedAccessException: Access to the path is denied.
+   at System.IO.FileSystem.MoveFile(String sourceFullPath, String destFullPath, Boolean overwrite)
+   at Pop.Core.AtomicFile.WriteAllText(String path, String text, Action beforeReplace) in D:\a\pop-windows\pop-windows\src\Pop.Core\AtomicFile.cs:line 18
+   at Pop.SettingsWindow.<>c__DisplayClass168_0.<TranslatePage>b__3() in D:\a\pop-windows\pop-windows\src\Pop\SettingsWindow.cs:line 778
+2026-12-31 06:52:13.855 [INFO] [1504] 自检：demo-shot=dark-secret-save-failed
+2026-12-31 06:52:14.009 [INFO] [1504] 保存了 Microsoft Translator 的 Key
+2026-12-31 06:52:14.276 [INFO] [1504] 自检：demo-shot=dark-secret-save-saved
+2026-12-31 06:52:14.315 [ERROR] [1504] 读取保存的 azureTranslatorKey 失败: System.IO.IOException: 无法读取已保存的凭据，原文件未修改。请检查文件或从备份恢复后重试。
+ ---> System.Text.Json.JsonReaderException: 'i' is an invalid start of a value. LineNumber: 0 | BytePositionInLine: 23.
+   at System.Text.Json.ThrowHelper.ThrowJsonReaderException(Utf8JsonReader& json, ExceptionResource resource, Byte nextByte, ReadOnlySpan`1 bytes)
+   at System.Text.Json.Utf8JsonReader.ConsumeValue(Byte marker)
+   at System.Text.Json.Utf8JsonReader.ReadSingleSegment()
+   at System.Text.Json.Utf8JsonReader.Read()
+   at System.Text.Json.JsonDocument.Parse(ReadOnlySpan`1 utf8JsonSpan, JsonReaderOptions readerOptions, MetadataDb& database, StackRowStack& stack)
+   at System.Text.Json.JsonDocument.Parse(ReadOnlyMemory`1 utf8Json, JsonReaderOptions readerOptions, Byte[] extraRentedArrayPoolBytes, PooledByteBufferWriter extraPooledByteBufferWriter)
+   at System.Text.Json.JsonDocument.Parse(ReadOnlyMemory`1 json, JsonDocumentOptions options)
+   at System.Text.Json.JsonDocument.Parse(String json, JsonDocumentOptions options)
+   at Pop.Core.EncryptedSecretFile.Load() in D:\a\pop-windows\pop-windows\src\Pop.Core\EncryptedSecretFile.cs:line 30
+   --- End of inner exception stack trace ---
+   at Pop.Core.EncryptedSecretFile.Load() in D:\a\pop-windows\pop-windows\src\Pop.Core\EncryptedSecretFile.cs:line 40
+   at Pop.Core.EncryptedSecretFile.Read(String name) in D:\a\pop-windows\pop-windows\src\Pop.Core\EncryptedSecretFile.cs:line 11
+   at Pop.SecretStore.Read(String name) in D:\a\pop-windows\pop-windows\src\Pop\SecretStore.cs:line 49
+2026-12-31 06:52:14.331 [INFO] [1504] 设置：翻译
+2026-12-31 06:52:14.375 [INFO] [1504] 设置窗口已打开
+2026-12-31 06:52:14.645 [INFO] [1504] 自检：demo-shot=dark-secret-read-unavailable
+2026-12-31 06:52:14.649 [ERROR] [1504] 保存 Key 失败: System.IO.IOException: 无法读取已保存的凭据，原文件未修改。请检查文件或从备份恢复后重试。
+ ---> System.Text.Json.JsonReaderException: 'i' is an invalid start of a value. LineNumber: 0 | BytePositionInLine: 23.
+   at System.Text.Json.ThrowHelper.ThrowJsonReaderException(Utf8JsonReader& json, ExceptionResource resource, Byte nextByte, ReadOnlySpan`1 bytes)
+   at System.Text.Json.Utf8JsonReader.ConsumeValue(Byte marker)
+   at System.Text.Json.Utf8JsonReader.ReadSingleSegment()
+   at System.Text.Json.Utf8JsonReader.Read()
+   at System.Text.Json.JsonDocument.Parse(ReadOnlySpan`1 utf8JsonSpan, JsonReaderOptions readerOptions, MetadataDb& database, StackRowStack& stack)
+   at System.Text.Json.JsonDocument.Parse(ReadOnlyMemory`1 utf8Json, JsonReaderOptions readerOptions, Byte[] extraRentedArrayPoolBytes, PooledByteBufferWriter extraPooledByteBufferWriter)
+   at System.Text.Json.JsonDocument.Parse(ReadOnlyMemory`1 json, JsonDocumentOptions options)
+   at System.Text.Json.JsonDocument.Parse(String json, JsonDocumentOptions options)
+   at Pop.Core.EncryptedSecretFile.Load() in D:\a\pop-windows\pop-windows\src\Pop.Core\EncryptedSecretFile.cs:line 30
+   --- End of inner exception stack trace ---
+   at Pop.Core.EncryptedSecretFile.Load() in D:\a\pop-windows\pop-windows\src\Pop.Core\EncryptedSecretFile.cs:line 40
+   at Pop.Core.EncryptedSecretFile.Set(String name, String encrypted) in D:\a\pop-windows\pop-windows\src\Pop.Core\EncryptedSecretFile.cs:line 15
+   at Pop.SettingsWindow.<>c__DisplayClass168_0.<TranslatePage>b__3() in D:\a\pop-windows\pop-windows\src\Pop\SettingsWindow.cs:line 778
+2026-12-31 06:52:14.652 [ERROR] [1504] 读取保存的 azureTranslatorKey 失败: System.IO.IOException: 无法读取已保存的凭据，原文件未修改。请检查文件或从备份恢复后重试。
+ ---> System.Text.Json.JsonReaderException: 'i' is an invalid start of a value. LineNumber: 0 | BytePositionInLine: 23.
+   at System.Text.Json.ThrowHelper.ThrowJsonReaderException(Utf8JsonReader& json, ExceptionResource resource, Byte nextByte, ReadOnlySpan`1 bytes)
+   at System.Text.Json.Utf8JsonReader.ConsumeValue(Byte marker)
+   at System.Text.Json.Utf8JsonReader.ReadSingleSegment()
+   at System.Text.Json.Utf8JsonReader.Read()
+   at System.Text.Json.JsonDocument.Parse(ReadOnlySpan`1 utf8JsonSpan, JsonReaderOptions readerOptions, MetadataDb& database, StackRowStack& stack)
+   at System.Text.Json.JsonDocument.Parse(ReadOnlyMemory`1 utf8Json, JsonReaderOptions readerOptions, Byte[] extraRentedArrayPoolBytes, PooledByteBufferWriter extraPooledByteBufferWriter)
+   at System.Text.Json.JsonDocument.Parse(ReadOnlyMemory`1 json, JsonDocumentOptions options)
+   at System.Text.Json.JsonDocument.Parse(String json, JsonDocumentOptions options)
+   at Pop.Core.EncryptedSecretFile.Load() in D:\a\pop-windows\pop-windows\src\Pop.Core\EncryptedSecretFile.cs:line 30
+   --- End of inner exception stack trace ---
+   at Pop.Core.EncryptedSecretFile.Load() in D:\a\pop-windows\pop-windows\src\Pop.Core\EncryptedSecretFile.cs:line 40
+   at Pop.Core.EncryptedSecretFile.Read(String name) in D:\a\pop-windows\pop-windows\src\Pop.Core\EncryptedSecretFile.cs:line 11
+   at Pop.SecretStore.Read(String name) in D:\a\pop-windows\pop-windows\src\Pop\SecretStore.cs:line 49
+2026-12-31 06:52:14.978 [INFO] [1504] 自检：demo-shot=dark-secret-translation-unavailable
+2026-12-31 06:52:14.987 [INFO] [1504] 自检：secret-save=ok failed=retained original=preserved retry=saved dpapi=roundtrip disk=encrypted unknown=preserved corrupt=preserved read-error=visible translation-error=visible temp=clean preferences=restored
+2026-12-31 06:52:15.249 [INFO] [1504] 自检：demo-shot=dark-diff-input-initial-limit
+2026-12-31 06:52:15.522 [INFO] [1504] 自检：demo-shot=dark-diff-input-recovered
+2026-12-31 06:52:15.778 [INFO] [1504] 自检：demo-shot=dark-diff-input-paste-limit
+2026-12-31 06:52:16.020 [INFO] [1504] 自检：demo-shot=dark-diff-input-stale-cleared
+2026-12-31 06:52:16.075 [INFO] [1504] 自检：diff-input=ok initial=bounded missing=blocked recovered=compared paste-event=rejected normal-event=allowed input=retained stale=cleared rules=invalidated lines=bounded
+2026-12-31 06:52:16.156 [INFO] [1504] 插件 user-62b89ac75a（shell）：Toast，用时 2 ms
+2026-12-31 06:52:16.450 [INFO] [1504] 自检：demo-shot=dark-notice-error
+2026-12-31 06:52:16.500 [INFO] [1504] 自检：notice-feedback=ok failure=distinct
+2026-12-31 06:52:16.542 [INFO] [1504] 设置：通用
+2026-12-31 06:52:16.600 [INFO] [1504] 设置窗口已打开
+2026-12-31 06:52:17.078 [INFO] [1504] 自检：demo-shot=dark-usage-guide
+2026-12-31 06:52:17.317 [INFO] [1504] 自检：demo-shot=dark-usage-guide-paused
+2026-12-31 06:52:17.363 [INFO] [1504] 设置：剪贴板
+2026-12-31 06:52:17.364 [INFO] [1504] 自检：usage-guide=ok readonly=ok live-state=ok navigation=ok
+2026-12-31 06:52:17.415 [INFO] [1504] 设置：备份与迁移
+2026-12-31 06:52:17.449 [INFO] [1504] 设置窗口已打开
+2026-12-31 06:52:17.998 [INFO] [1504] 自检：demo-shot=dark-backup-preview
+2026-12-31 06:52:18.372 [INFO] [1504] 自检：demo-shot=dark-backup-preview-unchanged
+2026-12-31 06:52:18.386 [INFO] [1504] 自检：backup-preview=ok cancel=ok unchanged=ok
+2026-12-31 06:52:18.481 [INFO] [1504] 托盘面板已显示
+2026-12-31 06:52:18.977 [INFO] [1504] 自检：demo-shot=dark-settings-recovery-tray
+2026-12-31 06:52:19.231 [INFO] [1504] 设置：通用
+2026-12-31 06:52:19.275 [INFO] [1504] 设置窗口已打开
+2026-12-31 06:52:19.780 [INFO] [1504] 自检：demo-shot=dark-settings-recovery-needed
+2026-12-31 06:52:19.782 [ERROR] [1504] 保存设置失败: System.IO.IOException: Cannot create 'C:\Users\runneradmin\AppData\Local\Temp\pop-settings-recovery-857ed4f5166946bf9fcef3c84e4348d1\Recovery' because a file or directory with the same name already exists.
+   at System.IO.FileSystem.CreateDirectory(String fullPath, Byte[] securityDescriptor)
+   at System.IO.Directory.CreateDirectory(String path)
+   at Pop.Core.SettingsDocument.PreserveOriginal() in D:\a\pop-windows\pop-windows\src\Pop.Core\SettingsDocument.cs:line 83
+   at Pop.Core.SettingsDocument.Save(AppSettings settings) in D:\a\pop-windows\pop-windows\src\Pop.Core\SettingsDocument.cs:line 72
+   at Pop.App.SaveSettings() in D:\a\pop-windows\pop-windows\src\Pop\App.cs:line 464
+2026-12-31 06:52:20.018 [INFO] [1504] 自检：demo-shot=dark-settings-recovery-blocked
+2026-12-31 06:52:20.778 [INFO] [1504] 自检：demo-shot=dark-settings-recovery-saved
+2026-12-31 06:52:20.803 [ERROR] [1504] 保存设置失败: Pop.Core.SettingsFileChangedException: 原设置文件已变化或现已可读取，请重新读取设置后再保存
+   at Pop.Core.SettingsDocument.ReadOriginal() in D:\a\pop-windows\pop-windows\src\Pop.Core\SettingsDocument.cs:line 112
+   at Pop.Core.SettingsDocument.PreserveOriginal() in D:\a\pop-windows\pop-windows\src\Pop.Core\SettingsDocument.cs:line 81
+   at Pop.Core.SettingsDocument.Save(AppSettings settings) in D:\a\pop-windows\pop-windows\src\Pop.Core\SettingsDocument.cs:line 72
+   at Pop.App.SaveSettings() in D:\a\pop-windows\pop-windows\src\Pop\App.cs:line 464
+2026-12-31 06:52:20.845 [INFO] [1504] 插件有变化：现在 3 个
+2026-12-31 06:52:21.073 [INFO] [1504] 自检：demo-shot=dark-settings-recovery-conflict
+2026-12-31 06:52:21.317 [INFO] [1504] 自检：demo-shot=dark-settings-recovery-missing
+2026-12-31 06:52:21.319 [INFO] [1504] 自检：settings-recovery=ok preserve=ok retry=ok import=ok conflict=ok reload=ok missing=preserved
+2026-12-31 06:52:21.383 [INFO] [1504] 设置：通用
+2026-12-31 06:52:22.272 [INFO] [1504] 自检：demo-shot=dark-settings-startup-confirmed
+2026-12-31 06:52:22.346 [INFO] [1504] 设置：通用
+2026-12-31 06:52:22.838 [INFO] [1504] 更改开机启动失败：演示：没有写入权限
+2026-12-31 06:52:23.226 [INFO] [1504] 自检：demo-shot=dark-settings-startup-denied
+2026-12-31 06:52:23.264 [INFO] [1504] 无法读取开机启动设置：演示：暂时无法读取
+2026-12-31 06:52:23.280 [INFO] [1504] 设置：通用
+2026-12-31 06:52:23.795 [INFO] [1504] 自检：demo-shot=dark-settings-startup-unknown
+2026-12-31 06:52:23.850 [INFO] [1504] 设置：通用
+2026-12-31 06:52:24.096 [INFO] [1504] Windows 中的启动项没有变为请求的状态，请重新读取后重试
+2026-12-31 06:52:24.107 [INFO] [1504] 自检：startup-feedback=ok confirmed=ok denied=actual unknown=disabled reload=ok mismatch=detected
+2026-12-31 06:52:24.153 [INFO] [1504] 设置：通用
+2026-12-31 06:52:24.198 [INFO] [1504] 设置窗口已打开
+2026-12-31 06:52:25.367 [INFO] [1504] 自检：demo-shot=dark-settings-pending-save
+2026-12-31 06:52:25.827 [INFO] [1504] 自检：settings-batching=ok burst=10 writes=1 retry=ok close-flush=ok
+2026-12-31 06:52:25.845 [INFO] [1504] 自检：demo-done

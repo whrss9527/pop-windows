@@ -1,0 +1,15 @@
+
+PSMessageDetails      : 
+Exception             : System.Management.Automation.RuntimeException: 功能没有把选中内容替换为大写
+TargetObject          : 功能没有把选中内容替换为大写
+CategoryInfo          : OperationStopped: (功能没有把选中内容替换为大写:String) [], RuntimeException
+FullyQualifiedErrorId : 功能没有把选中内容替换为大写
+ErrorDetails          : 
+InvocationInfo        : System.Management.Automation.InvocationInfo
+ScriptStackTrace      : at Assert-Uppercase, D:\a\pop-windows\pop-windows\scripts\interaction-e2e.ps1: line 71
+                        at <ScriptBlock>, D:\a\pop-windows\pop-windows\scripts\interaction-e2e.ps1: line 229
+                        at <ScriptBlock>, D:\a\_temp\1da0131b-6523-4af2-8ecb-07ced1427f2c.ps1: line 2
+                        at <ScriptBlock>, <No file>: line 1
+PipelineIterationInfo : {}
+
+
