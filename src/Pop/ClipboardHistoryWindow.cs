@@ -8,7 +8,7 @@ namespace Pop;
 
 /// 剪贴板历史：不抢焦点，键盘输入由全局键盘钩子转过来。
 /// 打字搜索（图片里识别出的文字也能搜），↑↓ 选择，回车粘贴，Ctrl+1–9 直接粘贴第几条，Delete 删除，Ctrl+P 固定
-internal sealed class ClipboardHistoryWindow : SearchOverlay<ClipboardItem>
+internal sealed class ClipboardHistoryWindow : SearchOverlay<ClipboardPreview>
 {
     private ClipboardStore? store;
     private readonly ClipboardThumbnailCache thumbnails = new();
@@ -19,7 +19,7 @@ internal sealed class ClipboardHistoryWindow : SearchOverlay<ClipboardItem>
     private readonly List<(Border Shell, TextBlock Label, ClipboardKind? Kind, bool Pins)> filters = [];
 
     /// 要粘贴这一条
-    public event Action<ClipboardItem>? Chosen;
+    public event Action<ClipboardItem?>? Chosen;
 
     public ClipboardHistoryWindow() : base("Pop 剪贴板历史")
     {
@@ -56,27 +56,22 @@ internal sealed class ClipboardHistoryWindow : SearchOverlay<ClipboardItem>
     {
         if (store is null || SelectedItem is not { } item) return;
         store.SetPinned(!item.Pinned, item.Id);
-        Reload(store.Item(item.Id));
+        Reload(item with { Pinned = !item.Pinned });
     }
 
     protected override IEnumerable<Entry> Query(string text)
     {
-        var items = store?.Items(text, 200, kind, pinnedOnly) ?? [];
-        var pinned = items.Where(i => i.Pinned).ToList();
-        var recent = items.Where(i => !i.Pinned).ToList();
-        if (pinned.Count > 0)
+        var items = store?.Previews(text, 200, kind, pinnedOnly) ?? [];
+        // 存储层已按固定状态和使用时间排序，遍历一次就能分组。
+        for (int i = 0; i < items.Count; i++)
         {
-            yield return new Entry("已固定", null);
-            foreach (var item in pinned) yield return new Entry(null, item);
-        }
-        if (recent.Count > 0)
-        {
-            if (pinned.Count > 0) yield return new Entry("最近", null);
-            foreach (var item in recent) yield return new Entry(null, item);
+            if (i == 0 && items[i].Pinned) yield return new Entry("已固定", null);
+            if (i > 0 && !items[i].Pinned && items[i - 1].Pinned) yield return new Entry("最近", null);
+            yield return new Entry(null, items[i]);
         }
     }
 
-    protected override FrameworkElement Row(ClipboardItem item, bool selected, bool enabled, int index)
+    protected override FrameworkElement Row(ClipboardPreview item, bool selected, bool enabled, int index)
     {
         var theme = Palette;
         var line = new DockPanel { Height = 52, LastChildFill = true };
@@ -92,7 +87,7 @@ internal sealed class ClipboardHistoryWindow : SearchOverlay<ClipboardItem>
 
         // 左边：缩略图或者图标
         FrameworkElement leading;
-        if (item.Kind == ClipboardKind.Image && store?.ImagePath(item) is { } path)
+        if (item.Kind == ClipboardKind.Image && item.ImagePath is { } path)
         {
             var preview = new Border
             {
@@ -135,7 +130,7 @@ internal sealed class ClipboardHistoryWindow : SearchOverlay<ClipboardItem>
         var text = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
         text.Children.Add(new TextBlock
         {
-            Text = Preview(item),
+            Text = item.Title,
             FontSize = Theme.Body,
             Foreground = theme.Brush(theme.Text),
             TextTrimming = TextTrimming.CharacterEllipsis,
@@ -157,7 +152,7 @@ internal sealed class ClipboardHistoryWindow : SearchOverlay<ClipboardItem>
         });
         text.Children.Add(meta);
         line.Children.Add(text);
-        line.ToolTip = item.Kind == ClipboardKind.Text && item.Text.Length > 60 ? TextPreview.SingleLine(item.Text, 600) : null;
+        line.ToolTip = item.ToolTip;
         return line;
     }
 
@@ -183,7 +178,7 @@ internal sealed class ClipboardHistoryWindow : SearchOverlay<ClipboardItem>
         UpdateFilters(); Reload();
     }
 
-    internal ClipboardItem? SelectedHistoryItem => SelectedItem;
+    internal ClipboardPreview? SelectedHistoryItem => SelectedItem;
     internal bool FiltersAreClear => kind is null && !pinnedOnly;
 
     protected override FrameworkElement FilterControls()
@@ -226,31 +221,17 @@ internal sealed class ClipboardHistoryWindow : SearchOverlay<ClipboardItem>
         }
     }
 
-    protected override void OnChosen(ClipboardItem item) => Chosen?.Invoke(item);
+    // 结果可能在选择前被清理。找不到原记录时只关闭窗口，不把预览当成正文粘贴。
+    protected override void OnChosen(ClipboardPreview item) => Chosen?.Invoke(store?.Item(item.Id));
 
-    private static string Preview(ClipboardItem item) => item.Kind switch
-    {
-        ClipboardKind.Files => FilePreview(item.Text),
-        ClipboardKind.Image => string.IsNullOrWhiteSpace(item.RecognizedText) ? "图片" : TextPreview.SingleLine(item.RecognizedText, 80),
-        _ => TextPreview.SingleLine(item.Text, 120),
-    };
-
-    private static string FilePreview(string text)
-    {
-        var summary = FileListSummary.Parse(text);
-        var names = summary.FirstPaths.Select(p => Path.GetFileName(p.TrimEnd('\\')));
-        var preview = summary.Count == 1 ? names.First() : $"{summary.Count} 个文件：{string.Join("、", names)}";
-        return TextPreview.Truncate(preview, 120);
-    }
-
-    private static string Meta(ClipboardItem item)
+    private static string Meta(ClipboardPreview item)
     {
         var parts = new List<string> { Ago(item.UsedAt, DateTimeOffset.Now) };
         parts.Add(item.Kind switch
         {
             ClipboardKind.Image => "图片",
             ClipboardKind.Files => "文件",
-            _ => $"{item.Text.Length} 字",
+            _ => $"{item.TextLength} 字",
         });
         if (!string.IsNullOrEmpty(item.SourceApp)) parts.Add(item.SourceApp);
         return string.Join(" · ", parts);

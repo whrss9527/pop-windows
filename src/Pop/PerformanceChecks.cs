@@ -187,11 +187,27 @@ internal static class PerformanceChecks
             if (probe.SelectedId != "probe-19") throw new InvalidOperationException("过滤后环绕选择错误");
             probe.Move(int.MaxValue); probe.Move(-int.MaxValue);
             if (probe.SelectedId != "probe-19") throw new InvalidOperationException("大步长选择溢出");
+            probe.Jump(0x24); probe.Jump(0x21);
+            if (probe.SelectedId != "probe-10") throw new InvalidOperationException("过滤后跳到首页时未跳过禁用项");
+            probe.Jump(0x23); probe.Jump(0x22);
+            if (probe.SelectedId != "probe-19") throw new InvalidOperationException("翻到最后应停止");
             probe.ChooseNth(0);
             if (probe.ChosenId != "probe-10") throw new InvalidOperationException("快捷直选没有使用过滤后的可选项");
             probe.OpenAt(x, y); probe.Paste("missing");
-            probe.Move(1); probe.ChooseNth(0);
+            probe.Move(1); probe.Jump(0x23); probe.Jump(0x22); probe.ChooseNth(0);
             if (probe.SelectedId is not null || probe.ChosenId != "probe-10") throw new InvalidOperationException("空列表选择错误");
+            probe.ClearSearch();
+            if (probe.SelectedId != "probe-0") throw new InvalidOperationException("清空搜索后没有重置选中项");
+            var panel = ((Grid)probe.Content).Children[0];
+            probe.Jump(0x22);
+            if (probe.SelectedId is null or "probe-0" or "probe-1" or "probe-99") throw new InvalidOperationException("向下翻页没有选择下一屏");
+            probe.Jump(0x21);
+            if (probe.SelectedId != "probe-0") throw new InvalidOperationException("向上翻页没有回到开头");
+            probe.Paste("1");
+            if (!ReferenceEquals(panel, ((Grid)probe.Content).Children[0])) throw new InvalidOperationException("同尺寸搜索重建了背景");
+            var count = probe.RowsCreated;
+            probe.Paste("");
+            if (count != probe.RowsCreated) throw new InvalidOperationException("空粘贴触发了重绘");
         }
         finally { probe.Close(); }
     }

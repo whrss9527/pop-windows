@@ -82,7 +82,7 @@ internal sealed partial class Coordinator : IDisposable
         historyWindow.Chosen += async item =>
         {
             historyOpen = false;
-            await PasteFromHistory(item);
+            if (item is not null) await PasteFromHistory(item);
         };
         paster = new Paster();
 
@@ -505,6 +505,9 @@ internal sealed partial class Coordinator : IDisposable
                 hook.SuppressRepeats(vk);
                 Send(actionList.Choose);
                 return true;
+            case >= 0x21 and <= 0x24:
+                Send(() => actionList.Jump(vk));
+                return true;
             case VK_UP:
                 Send(() => actionList.Move(-1));
                 return true;
@@ -830,6 +833,9 @@ internal sealed partial class Coordinator : IDisposable
                 return true;
             case VK_RETURN:
                 dispatcher.BeginInvoke(historyWindow.Choose);
+                return true;
+            case >= 0x21 and <= 0x24:
+                dispatcher.BeginInvoke(() => historyWindow.Jump(vk));
                 return true;
             case VK_UP:
                 dispatcher.BeginInvoke(() => historyWindow.Move(-1));

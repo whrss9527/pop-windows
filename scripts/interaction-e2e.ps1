@@ -349,6 +349,11 @@ try {
     Wait-Window 'Pop 圆盘' $true
     Invoke-Key 0x34
     Wait-Window 'Pop 全部功能' $true
+    Invoke-Key 0x22 # PageDown
+    Invoke-Key 0x23 # End
+    Invoke-Key 0x21 # PageUp
+    Invoke-Key 0x24 # Home
+    if ([PopCi.Native]::GetForegroundWindow() -ne $notepad.MainWindowHandle) { throw '列表翻页抢走了原应用焦点' }
     Invoke-Key 0x56 -Ctrl
     Invoke-Key 0x0D
     Wait-Window 'Pop 结果' $true

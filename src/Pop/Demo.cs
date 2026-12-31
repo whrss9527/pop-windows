@@ -258,6 +258,12 @@ internal static class Demo
                 list.ShowFor(text, x, y, _ => true);
                 await Wait(500);
                 Shot("list");
+                list.Jump(0x23); await Wait(250);
+                VerifyActionRows(list, end: true);
+                Shot("list-end");
+                list.Jump(0x24); await Wait(250);
+                VerifyActionRows(list, end: false);
+                SmokeTest.Report("action-list-scroll=ok end=ok home=ok visible-rows=ok");
                 foreach (var c in "ba") list.Type(c);
                 await Wait(300);
                 Shot("list-search");
@@ -952,6 +958,33 @@ internal static class Demo
     }
 
     private static Task Wait(int milliseconds) => Task.Delay(TimeSpan.FromMilliseconds(milliseconds * Motion.Scale));
+
+    // 首尾跳转后，屏幕内未选中的行也必须已画出内容，不能只检查高亮行。
+    private static void VerifyActionRows(ActionListWindow list, bool end)
+    {
+        static IEnumerable<DependencyObject> Descendants(DependencyObject node)
+        {
+            for (var i = 0; i < VisualTreeHelper.GetChildrenCount(node); i++)
+            {
+                var child = VisualTreeHelper.GetChild(node, i);
+                yield return child;
+                foreach (var descendant in Descendants(child)) yield return descendant;
+            }
+        }
+
+        var viewer = Descendants(list).OfType<ScrollViewer>().First();
+        var buttons = Descendants(viewer).OfType<Button>().Where(b =>
+            AutomationProperties.GetAutomationId(b).StartsWith("action-row-", StringComparison.Ordinal)).ToList();
+        var target = end ? buttons.Last(b => b.IsEnabled) : buttons.First(b => b.IsEnabled);
+        var visible = buttons.Where(button =>
+        {
+            var y = button.TranslatePoint(new Point(), viewer).Y;
+            return y >= -1 && y + button.ActualHeight <= viewer.ActualHeight + 1;
+        }).ToList();
+        if (AutomationProperties.GetItemStatus(target) != "已选中" || !visible.Contains(target) ||
+            visible.Count < 2 || visible.Any(button => button.Content is not DockPanel || string.IsNullOrEmpty(AutomationProperties.GetName(button))))
+            throw new InvalidOperationException($"全部功能跳到{(end ? "末尾" : "开头")}时，选中项或可见行未正确显示");
+    }
 
     private static int LongestRenderedText(DependencyObject element)
     {

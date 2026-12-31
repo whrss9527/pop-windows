@@ -58,6 +58,7 @@ internal sealed partial class Coordinator
         {
             case 0x1B: dispatcher.BeginInvoke(CloseSnippets); return true;
             case 0x0D: dispatcher.BeginInvoke(snippetWindow.Choose); return true;
+            case >= 0x21 and <= 0x24: dispatcher.BeginInvoke(() => snippetWindow.Jump(vk)); return true;
             case 0x26: dispatcher.BeginInvoke(() => snippetWindow.Move(-1)); return true;
             case 0x28: dispatcher.BeginInvoke(() => snippetWindow.Move(1)); return true;
             case 0x08: dispatcher.BeginInvoke(snippetWindow.Backspace); return true;

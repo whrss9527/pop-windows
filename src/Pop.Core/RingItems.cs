@@ -83,13 +83,7 @@ public sealed record PopAction(
         (Requires == ContentKind.None || (content.Kinds & Requires) != 0) && (Accepts?.Invoke(content) ?? true);
 
     /// 搜索框里的文字能不能匹配到这个功能（名称、拼音、英文，不分大小写，忽略空格）
-    public bool Matches(string query)
-    {
-        var q = new string(query.Where(c => !char.IsWhiteSpace(c)).ToArray()).ToLowerInvariant();
-        if (q.Length == 0) return true;
-        var haystack = (Title + " " + Keywords).ToLowerInvariant();
-        return haystack.Contains(q, StringComparison.Ordinal) || haystack.Replace(" ", "").Contains(q, StringComparison.Ordinal);
-    }
+    public bool Matches(string query) => new ActionQuery(query).Matches(this);
 }
 
 /// 所有功能
@@ -211,13 +205,25 @@ public static partial class Actions
 
     /// 搜索结果：只列启用的功能，能用的排在前面，同一组里保持原来的顺序
     public static IReadOnlyList<PopAction> Filter(string query, ClassifiedContent content, Func<string, bool>? enabled = null, Func<PopAction, bool>? available = null) =>
-        List.Where(a => enabled?.Invoke(a.Id) ?? true)
-            .Where(a => a.Matches(query))
-            .Select((a, i) => (a, i))
-            .OrderBy(x => (available?.Invoke(x.a) ?? x.a.IsAvailable(content)) ? 0 : 1)
-            .ThenBy(x => x.i)
-            .Select(x => x.a)
-            .ToList();
+        Filter(query, content, out _, enabled, available);
+
+    /// 按可用性稳定分组，返回分界下标，列表可以直接使用同一次判定结果。
+    public static IReadOnlyList<PopAction> Filter(string query, ClassifiedContent content, out int availableCount,
+        Func<string, bool>? enabled = null, Func<PopAction, bool>? available = null)
+    {
+        var search = new ActionQuery(query);
+        var matches = new List<PopAction>();
+        List<PopAction>? unavailable = null;
+        foreach (var action in List)
+        {
+            if (!search.Matches(action) || enabled?.Invoke(action.Id) == false) continue;
+            if (available?.Invoke(action) ?? action.IsAvailable(content)) matches.Add(action);
+            else (unavailable ??= []).Add(action);
+        }
+        availableCount = matches.Count;
+        if (unavailable is not null) matches.AddRange(unavailable);
+        return matches;
+    }
 }
 
 public static class RingItems
