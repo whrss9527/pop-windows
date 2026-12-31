@@ -110,6 +110,7 @@ internal sealed partial class SettingsWindow : WpfUi.FluentWindow
         Closed += (_, _) =>
         {
             ClearSearchTarget();
+            snippetsQueryBox = null;
             ClearToolView();
             app.SettingsChanged -= OnSettingsChanged;
             app.SettingsSaveStateChanged -= OnSettingsSaveStateChanged;
@@ -246,6 +247,7 @@ internal sealed partial class SettingsWindow : WpfUi.FluentWindow
     private void ShowPage(bool animate)
     {
         if (settingsSearch?.Text.Trim() is { Length: > 0 } query) { ShowSearchResults(query); return; }
+        snippetsQueryBox = null;
         ClearToolView();
         ClearSearchTarget();
         searchTargets.Clear();

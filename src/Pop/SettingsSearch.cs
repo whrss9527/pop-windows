@@ -34,6 +34,13 @@ internal sealed partial class SettingsWindow
     private bool SearchKey(KeyEventArgs e)
     {
         if (shortcutRecording || settingsSearch is null) return false;
+        if (snippetsQueryBox is { } snippets)
+        {
+            if (e.Key == Key.L && Keyboard.Modifiers == ModifierKeys.Control)
+            { snippets.Focus(); snippets.SelectAll(); snippets.BringIntoView(); return true; }
+            if (e.Key == Key.Escape && snippets.Text.Length > 0)
+            { snippets.Clear(); snippets.Focus(); return true; }
+        }
         if (e.Key == Key.Escape && toolsQueryBox is { IsKeyboardFocusWithin: true, Text.Length: > 0 })
         {
             toolsQueryBox.Clear(); return true;
@@ -65,6 +72,7 @@ internal sealed partial class SettingsWindow
 
     private void ShowSearchResults(string query)
     {
+        snippetsQueryBox = null;
         ClearToolView();
         ClearSearchTarget();
         searchTargets.Clear();

@@ -123,7 +123,7 @@ public static class LocalDictionary
     }
 }
 
-public enum LookupCommand { Translate, Dictionary, Alternative, Original, Retry, Part1, Part2, Part3, Part4, Part5, Part6 }
+public enum LookupCommand { Translate, Dictionary, Alternative, Original, Retry, Part1, Part2, Part3, Part4, Part5, Part6, Whole }
 
 /// 同一次选区各页共享已经完成的短译文。切换时生成新快照，取消后的结果无法写回旧页。
 public sealed record LookupPage(string Source, LookupSelection? Selection, bool Dictionary = false, bool Expanded = false,
@@ -131,6 +131,10 @@ public sealed record LookupPage(string Source, LookupSelection? Selection, bool 
     TranslationResult? OriginalResult = null, TranslationResult? ExpandedResult = null, DictionaryEntry[]? Entries = null,
     bool Failed = false)
 {
+    // 只在当前选区的不可变快照之间复用，最多一份整词和六份分词，不写入全局词库。
+    private sealed record Definition(DictionaryEntry[] Entries, string Body, bool Partial);
+    private Definition?[]? Saved { get; init; }
+    private int? LastPart { get; init; }
     public string Input => Expanded ? Selection!.Alternative! : Source;
     public TranslationResult? Cached => Expanded ? ExpandedResult : OriginalResult;
     public bool ShowDictionary => AllowDictionary && Selection?.HasEnglish == true;
@@ -145,6 +149,7 @@ public sealed record LookupPage(string Source, LookupSelection? Selection, bool 
     {
         0x44 when Dictionary && AllowTranslation => LookupCommand.Translate,
         0x44 when !Dictionary && ShowDictionary => LookupCommand.Dictionary,
+        0x30 when Dictionary && Part.HasValue => LookupCommand.Whole,
         0x49 when CanExpand => Expanded ? LookupCommand.Original : LookupCommand.Alternative,
         >= 0x31 and <= 0x36 when ShowParts && vk - 0x31 < Selection!.Parts.Length => LookupCommand.Part1 + (vk - 0x31),
         _ => null,
@@ -152,15 +157,17 @@ public sealed record LookupPage(string Source, LookupSelection? Selection, bool 
 
     public LookupPage? Move(LookupCommand command)
     {
-        var next = this with { Part = null, Entries = null, Failed = false };
+        var next = this with { Part = null, Entries = null, Failed = false, LastPart = Dictionary ? Part : LastPart };
         return command switch
         {
             LookupCommand.Translate when AllowTranslation => next with { Dictionary = false },
-            LookupCommand.Dictionary when ShowDictionary => next with { Dictionary = true },
+            LookupCommand.Dictionary when ShowDictionary => next with { Dictionary = true, Part = Dictionary ? null : LastPart },
+            LookupCommand.Whole when ShowDictionary => next with { Dictionary = true, LastPart = null },
             LookupCommand.Original or LookupCommand.Alternative when CanExpand =>
                 next with { Dictionary = false, Expanded = command == LookupCommand.Alternative },
             LookupCommand.Retry when Failed => next,
-            >= LookupCommand.Part1 and <= LookupCommand.Part6 when ShowParts && command - LookupCommand.Part1 < Selection!.Parts.Length =>
+            >= LookupCommand.Part1 and <= LookupCommand.Part6 when ShowParts && command - LookupCommand.Part1 < Selection!.Parts.Length
+                && (!Dictionary || Part != command - LookupCommand.Part1) =>
                 next with { Dictionary = true, Part = command - LookupCommand.Part1 },
             _ => null,
         };
@@ -171,17 +178,53 @@ public sealed record LookupPage(string Source, LookupSelection? Selection, bool 
         var page = this;
         if (Input.Length <= 512 && result.Text.Length <= 2000)
             page = Expanded ? this with { ExpandedResult = result } : this with { OriginalResult = result };
-        return TranslationCards.Result(Input, result) with { Lookup = page };
+        // 原拼写已解析。只有实际切换成另一种拼写时才需要重新判断浏览器链接的源语。
+        return TranslationCards.Result(Input, result, Expanded ? null : Selection) with { Lookup = page };
+    }
+
+    public bool NeedsPreview => !Dictionary && ShowDictionary && Saved?[0] is null;
+
+    public LookupPage WithDictionaryPreview(CancellationToken cancellation = default) =>
+        NeedsPreview ? Load(null, cancellation) : this;
+
+    public (string Heading, string Detail)? Preview
+    {
+        get
+        {
+            if (Dictionary || !ShowDictionary || Saved?[0] is not { Entries.Length: > 0 } full) return null;
+            if (full.Partial) return ("分词释义", string.Join("  ·  ", full.Entries.Select(e => e.Word)));
+            var word = full.Entries[0];
+            return (word.Phonetic.Length > 0 ? $"{word.Word}  /{word.Phonetic}/" : word.Word,
+                word.Senses.FirstOrDefault() ?? "");
+        }
+    }
+
+    private LookupPage Load(int? part, CancellationToken cancellation)
+    {
+        var entries = LocalDictionary.Find(Selection!, part, cancellation);
+        var query = part is int i ? Selection!.Parts[i] : Selection!.Term;
+        var body = entries.Length == 0 ? $"离线英汉词库中没有找到「{query}」。"
+            : string.Join("\n\n", entries.Select(e => e.Text));
+        var partial = part is null && entries.Length > 0 && !Selection!.Candidates.Contains(entries[0].Word);
+        cancellation.ThrowIfCancellationRequested();
+        var pages = Saved is null ? new Definition?[7] : (Definition?[])Saved.Clone();
+        pages[(part ?? -1) + 1] = new(entries, body, partial);
+        return this with { Saved = pages };
+    }
+
+    public CardContent? CachedDefinitions()
+    {
+        if (!Dictionary || Part is < 0 or > 5 || Saved?[(Part ?? -1) + 1] is not { } value) return null;
+        return new("词典", [], Body: value.Body, Caption: value.Partial ? "分词释义 · ECDICT" : "离线英汉 · ECDICT",
+            Icon: "BookOpen24", Source: Source, Lookup: this with { Entries = value.Entries });
     }
 
     public CardContent Definitions(CancellationToken cancellation = default)
     {
-        var entries = LocalDictionary.Find(Selection!, Part, cancellation);
-        var query = Part is int i ? Selection!.Parts[i] : Selection!.Term;
-        var body = entries.Length == 0 ? $"离线英汉词库中没有找到「{query}」。"
-            : string.Join("\n\n", entries.Select(e => e.Text));
-        var partial = Part is null && entries.Length > 0 && !Selection!.Candidates.Contains(entries[0].Word);
-        return new("词典", [], Body: body, Caption: partial ? "分词释义 · ECDICT" : "离线英汉 · ECDICT",
-            Icon: "BookOpen24", Source: Source, Lookup: this with { Entries = entries });
+        cancellation.ThrowIfCancellationRequested();
+        if (Selection is null || Part is int index && (!ShowParts || index < 0 || index >= Selection.Parts.Length))
+            throw new InvalidOperationException("当前选区没有可查询的词条");
+        var page = Dictionary ? this : this with { Dictionary = true };
+        return page.CachedDefinitions() ?? page.Load(Part, cancellation).CachedDefinitions()!;
     }
 }

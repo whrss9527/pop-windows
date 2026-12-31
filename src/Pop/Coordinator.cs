@@ -1047,6 +1047,11 @@ internal sealed partial class Coordinator : IDisposable
         if (page.Dictionary)
         {
             if (!s.IsEnabled("dictionary") || !page.ShowDictionary) return;
+            if (page.CachedDefinitions() is { } definitions)
+            {
+                deferredCard.Show(x, y, definitions);
+                return;
+            }
             var loading = new CardContent("词典", [], Body: "正在查词…", Source: page.Source,
                 Icon: Actions.Dictionary.Glyph, Loading: true, Lookup: page);
             await deferredCard.RunAsync(x, y, loading, token => Task.Run(() => page.Definitions(token), token));
@@ -1068,15 +1073,29 @@ internal sealed partial class Coordinator : IDisposable
         }
         translator ??= new Translator(http);
         CardContent Failure(string message) => TranslationCards.Failed(text, to, message) with { Lookup = page with { Failed = true } };
+        LookupPage PreparePreview(CancellationToken token)
+        {
+            try { return page.WithDictionaryPreview(token); }
+            catch (OperationCanceledException) when (token.IsCancellationRequested) { return page; }
+            catch (Exception ex)
+            {
+                Log.Error("离线词典预览失败", ex);
+                return page;
+            }
+        }
         await deferredCard.RunAsync(x, y, TranslationCards.Loading(text, to) with { Lookup = page }, async cancellation =>
         {
             var watch = Stopwatch.StartNew();
             try
             {
+                // 离线首义与网络请求并行。词库未就绪时直接显示译文，不阻塞也不晚到回写。
+                var preview = page.NeedsPreview && s.IsEnabled("dictionary")
+                    ? Task.Run(() => PreparePreview(cancellation), cancellation) : null;
                 var translated = await translator.TranslateAsync(text, to, s.TranslationEngine,
                     SecretStore.GetTranslationKey(s.TranslationEngine), s.AzureTranslatorRegion, cancellation);
                 Log.Info($"翻译完成：{translated.Provider}（{translated.Via}），{translated.From} → {translated.To}，{translated.Text.Length} 个字符，用时 {watch.ElapsedMilliseconds} ms{(LogSelection ? $"，译文「{Abbreviate(translated.Text)}」" : "")}");
-                return page.Translated(translated);
+                var ready = preview is { IsCompletedSuccessfully: true } ? await preview : page;
+                return ready.Translated(translated);
             }
             catch (OperationCanceledException) when (cancellation.IsCancellationRequested) { throw; }
             catch (TranslationException e)

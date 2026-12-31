@@ -93,7 +93,7 @@ internal static class SettingsUi
         return line;
     }
 
-    public static Grid Row(Symbol? icon, string title, string? description, UIElement? control, double indent = 0)
+    public static Grid Row(Symbol? icon, string title, string? description, UIElement? control, double indent = 0, bool singleLine = false)
     {
         var grid = new Grid { MinHeight = description is null ? 56 : 68, Margin = new Thickness(18 + indent, 0, 16, 0) };
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
@@ -112,6 +112,14 @@ internal static class SettingsUi
             var note = Label(description, Theme.Caption, "TextFillColorSecondaryBrush");
             note.Margin = new Thickness(0, 2, 0, 0);
             texts.Children.Add(note);
+        }
+        if (singleLine)
+        {
+            foreach (var label in texts.Children.OfType<TextBlock>())
+            {
+                label.TextWrapping = TextWrapping.NoWrap;
+                label.TextTrimming = TextTrimming.CharacterEllipsis;
+            }
         }
         Grid.SetColumn(texts, 1);
         grid.Children.Add(texts);

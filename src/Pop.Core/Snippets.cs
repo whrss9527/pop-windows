@@ -62,6 +62,11 @@ public sealed record Snippet(string Id, string Title, string Text)
 public static partial class SnippetExpander
 {
     public const int MaximumCharacters = 2_000_000;
+    /// 编辑器只展开有限前缀，使用示例值，不读取真正的剪贴板和选区。
+    public static string Preview(string text, DateTimeOffset now) =>
+        TextPreview.Truncate(Expand(TextPreview.Truncate(text, 512), now,
+            clipboard: "【剪贴板】", selection: "【选区】"), 160);
+
     /// 只扫描模板一次，剪贴板和选区里的花括号原样保留，不递归展开。
     public static string Expand(string text, DateTimeOffset now, TimeZoneInfo? zone = null, string? clipboard = null, string? selection = null)
     {
