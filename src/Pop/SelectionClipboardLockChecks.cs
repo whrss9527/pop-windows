@@ -43,10 +43,15 @@ internal static class SelectionClipboardLockChecks
                 try
                 {
                     using var writer = new ClipboardAccess("Pop 锁检查所有者");
-                    if (!writer.SetText("guard-lock-held", temporary: true) || !Native.OpenClipboard(Native.GetClipboardOwner()))
+                    if (!writer.SetText("guard-lock-held", temporary: true))
+                        throw new InvalidOperationException("无法写入锁检查哨兵");
+                    // 写入后的剪贴板通知可能让其他读取器先短暂取得锁。只在准备阶段等待，持锁后的断言不重试。
+                    var owner = Native.GetClipboardOwner();
+                    if (!writer.OwnsClipboard || !SpinWait.SpinUntil(() => Native.OpenClipboard(owner), 500))
                         throw new InvalidOperationException("无法准备实际剪贴板锁");
                     try
                     {
+                        if (!writer.OwnsClipboard) throw new InvalidOperationException("准备锁期间剪贴板所有者改变");
                         ready.TrySetResult();
                         proceed.Wait(TimeSpan.FromSeconds(3));
                         if (replace)

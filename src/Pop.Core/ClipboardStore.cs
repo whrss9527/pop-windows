@@ -46,6 +46,10 @@ public sealed record ClipboardItem
             : [];
 }
 
+/// 列表只保留要显示的字段，选中后按 ID 取完整正文。预览永远不能作为粘贴内容。
+public sealed record ClipboardPreview(long Id, ClipboardKind Kind, string Title, string? ToolTip, int TextLength,
+    string? ImagePath, string? SourceApp, DateTimeOffset UsedAt, bool Pinned);
+
 /// 一次复制的内容，还没写进数据库。图片是 PNG 数据
 public sealed record ClipboardCapture(ClipboardKind Kind, string Text, byte[]? ImagePng = null, string? SourceApp = null)
 {
@@ -166,8 +170,12 @@ public sealed class ClipboardStore : IDisposable
             var existing = Scalar("SELECT id FROM items WHERE hash = $hash", ("$hash", hash));
             if (existing is long id)
             {
-                return Run("UPDATE items SET used_at = $used, source_app = COALESCE($source, source_app) WHERE id = $id",
-                    ("$used", time), ("$source", capture.SourceApp), ("$id", id)) ? id : null;
+                // 旧版驱动会截断大段文字里的零字符。再次复制同一内容时按哈希找回原记录，补齐正文。
+                if (capture.Text.Contains('\0'))
+                    return Run("UPDATE items SET text = CAST($text AS TEXT), used_at = $used, source_app = COALESCE(CAST($source AS TEXT), source_app) WHERE id = $id",
+                        ("$text", SqlText(capture.Text)), ("$used", time), ("$source", SqlText(capture.SourceApp)), ("$id", id)) ? id : null;
+                return Run("UPDATE items SET used_at = $used, source_app = COALESCE(CAST($source AS TEXT), source_app) WHERE id = $id",
+                    ("$used", time), ("$source", SqlText(capture.SourceApp)), ("$id", id)) ? id : null;
             }
 
             string? imageName = null;
@@ -187,9 +195,9 @@ public sealed class ClipboardStore : IDisposable
                 using var transaction = imageName is null ? null : _connection.BeginTransaction();
                 using var command = Command(
                     "INSERT INTO items (kind, text, image_name, hash, source_app, created_at, used_at, pinned, byte_size) " +
-                    "VALUES ($kind, $text, $image, $hash, $source, $created, $used, 0, $size); SELECT last_insert_rowid();",
-                    ("$kind", KindName(capture.Kind)), ("$text", capture.Text), ("$image", imageName), ("$hash", hash),
-                    ("$source", capture.SourceApp), ("$created", time), ("$used", time), ("$size", capture.ByteSize));
+                    "VALUES ($kind, CAST($text AS TEXT), $image, $hash, CAST($source AS TEXT), $created, $used, 0, $size); SELECT last_insert_rowid();",
+                    ("$kind", KindName(capture.Kind)), ("$text", SqlText(capture.Text)), ("$image", imageName), ("$hash", hash),
+                    ("$source", SqlText(capture.SourceApp)), ("$created", time), ("$used", time), ("$size", capture.ByteSize));
                 command.Transaction = transaction;
                 if (command.ExecuteScalar() is not long inserted) return null;
                 if (imageName is not null && !WriteAtomically(Path.Combine(ImagesDirectory, imageName), capture.ImagePng!))
@@ -205,7 +213,17 @@ public sealed class ClipboardStore : IDisposable
     }
 
     /// 固定的排在最前，其余按最近使用排序。search 不为空时按文字搜索，图片按里面识别出的文字搜索（英文字母不分大小写）
-    public IReadOnlyList<ClipboardItem> Items(string search = "", int limit = 200, ClipboardKind? kind = null, bool pinnedOnly = false)
+    public IReadOnlyList<ClipboardItem> Items(string search = "", int limit = 200, ClipboardKind? kind = null, bool pinnedOnly = false) =>
+        Search(search, limit, kind, pinnedOnly, ItemFrom);
+
+    public IReadOnlyList<ClipboardPreview> Previews(string search = "", int limit = 200, ClipboardKind? kind = null, bool pinnedOnly = false) =>
+        Search(search, limit, kind, pinnedOnly, PreviewFrom);
+
+    // 驱动对较长的字符串使用以零结束的绑定方式。含零字符时显式传入 UTF-8 字节，SQL 再转回 TEXT。
+    private static object? SqlText(string? text) => text?.Contains('\0') == true ? Encoding.UTF8.GetBytes(text) : text;
+
+    private IReadOnlyList<T> Search<T>(string search, int limit, ClipboardKind? kind, bool pinnedOnly,
+        Func<SqliteDataReader, T?> read) where T : class
     {
         lock (_gate)
         {
@@ -213,12 +231,6 @@ public sealed class ClipboardStore : IDisposable
             var sql = "SELECT " + Columns + " FROM items";
             var parameters = new List<(string, object?)>();
             var conditions = new List<string>();
-            if (keyword.Length > 0)
-            {
-                // SQLite 的 LIKE 遇到零字符会截断。instr 按完整长度查找，% 和 _ 也只匹配它们自身。
-                conditions.Add("(instr(lower(text), lower($keyword)) > 0 OR instr(lower(recognized_text), lower($keyword)) > 0)");
-                parameters.Add(("$keyword", keyword));
-            }
             if (kind is { } selectedKind)
             {
                 if (!Enum.IsDefined(selectedKind)) throw new ArgumentOutOfRangeException(nameof(kind));
@@ -226,11 +238,91 @@ public sealed class ClipboardStore : IDisposable
                 parameters.Add(("$kind", KindName(selectedKind)));
             }
             if (pinnedOnly) conditions.Add("pinned = 1");
+            if (keyword.Length > 0)
+            {
+                // LIKE 遇到零字符会截断。没有英文字母时不必为每条记录生成小写副本。
+                conditions.Add(keyword.Any(char.IsAsciiLetter)
+                    ? "(instr(lower(text), lower(CAST($keyword AS TEXT))) > 0 OR instr(lower(recognized_text), lower(CAST($keyword AS TEXT))) > 0)"
+                    : "(instr(text, CAST($keyword AS TEXT)) > 0 OR instr(recognized_text, CAST($keyword AS TEXT)) > 0)");
+                parameters.Add(("$keyword", SqlText(keyword)));
+            }
             if (conditions.Count > 0) sql += " WHERE " + string.Join(" AND ", conditions);
             sql += " ORDER BY pinned DESC, used_at DESC LIMIT $limit";
             parameters.Add(("$limit", Math.Max(limit, 0)));
-            return Query(sql, [.. parameters]);
+            return Read(sql, read, [.. parameters]).OfType<T>().ToList();
         }
+    }
+
+    // sqlite3_column_blob 提供当前行的完整 UTF-8 字节。只在移到下一行前读取，不复制整段文本或 OCR。
+    private ClipboardPreview? PreviewFrom(SqliteDataReader reader)
+    {
+        if (ParseKind(reader.GetString(1)) is not { } kind) return null;
+        var bytes = SQLitePCL.raw.sqlite3_column_blob(reader.Handle!, kind == ClipboardKind.Image ? 9 : 2);
+        var length = kind == ClipboardKind.Text ? Encoding.UTF8.GetCharCount(bytes) : 0;
+        string title;
+        string? toolTip = null;
+        if (kind == ClipboardKind.Files)
+        {
+            title = FilePreview(bytes);
+        }
+        else
+        {
+            int limit = kind == ClipboardKind.Image ? 80 : 120;
+            var prefix = SingleLinePrefix(bytes, kind == ClipboardKind.Text ? 600 : limit);
+            title = kind == ClipboardKind.Image && prefix.Length == 0 ? "图片" : TextPreview.Truncate(prefix, limit);
+            if (length > 60) toolTip = TextPreview.Truncate(prefix, 600);
+        }
+        return new(reader.GetInt64(0), kind, title, toolTip, length,
+            reader.IsDBNull(3) ? null : SafeImagePath(reader.GetString(3)), reader.IsDBNull(4) ? null : reader.GetString(4),
+            FromSeconds(reader.GetDouble(6)), reader.GetInt64(7) != 0);
+    }
+
+    // 与 TextPreview.SingleLine 一致，跳过开头空白，连续换行和制表符折叠成一个空格。
+    // 多保留一个完整码点，让截断逻辑识别组合字符、emoji 和后续的省略号。
+    private static string SingleLinePrefix(ReadOnlySpan<byte> bytes, int limit)
+    {
+        Span<char> output = stackalloc char[limit + 2];
+        int written = 0, end = 0;
+        bool delimiter = false;
+        while (!bytes.IsEmpty)
+        {
+            Rune.DecodeFromUtf8(bytes, out var rune, out int consumed);
+            bytes = bytes[consumed..];
+            var separator = rune.Value is '\r' or '\n' or '\t';
+            if (separator && delimiter) continue;
+            delimiter = separator;
+            bool white = Rune.IsWhiteSpace(rune);
+            if (written == 0 && white) continue;
+            if (written <= limit)
+            {
+                if (separator) output[written++] = ' ';
+                else written += rune.EncodeToUtf16(output[written..]);
+            }
+            if (white) continue;
+            end = written;
+            if (end > limit) break;
+        }
+        return output[..end].ToString();
+    }
+
+    private static string FilePreview(ReadOnlySpan<byte> bytes)
+    {
+        int count = 0;
+        var names = new List<string>(3);
+        while (!bytes.IsEmpty)
+        {
+            int next = bytes.IndexOf((byte)'\n');
+            var path = next < 0 ? bytes : bytes[..next];
+            if (!path.IsEmpty && ++count <= 3)
+            {
+                path = path.TrimEnd((byte)'\\');
+                int slash = path.LastIndexOfAny((byte)'\\', (byte)'/');
+                names.Add(Encoding.UTF8.GetString(path[(slash + 1)..]));
+            }
+            if (next < 0) break;
+            bytes = bytes[(next + 1)..];
+        }
+        return TextPreview.Truncate(count == 1 ? names[0] : $"{count} 个文件：{string.Join("、", names)}", 120);
     }
 
     public ClipboardItem? Item(long id)
@@ -246,7 +338,7 @@ public sealed class ClipboardStore : IDisposable
     {
         lock (_gate)
         {
-            Run("UPDATE items SET recognized_text = $text WHERE id = $id", ("$text", text), ("$id", id));
+            Run("UPDATE items SET recognized_text = CAST($text AS TEXT) WHERE id = $id", ("$text", SqlText(text)), ("$id", id));
         }
     }
 

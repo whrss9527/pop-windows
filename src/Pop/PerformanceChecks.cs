@@ -187,11 +187,27 @@ internal static class PerformanceChecks
             if (probe.SelectedId != "probe-19") throw new InvalidOperationException("过滤后环绕选择错误");
             probe.Move(int.MaxValue); probe.Move(-int.MaxValue);
             if (probe.SelectedId != "probe-19") throw new InvalidOperationException("大步长选择溢出");
+            probe.Jump(0x24); probe.Jump(0x21);
+            if (probe.SelectedId != "probe-10") throw new InvalidOperationException("过滤后跳到首页时未跳过禁用项");
+            probe.Jump(0x23); probe.Jump(0x22);
+            if (probe.SelectedId != "probe-19") throw new InvalidOperationException("翻到最后应停止");
             probe.ChooseNth(0);
             if (probe.ChosenId != "probe-10") throw new InvalidOperationException("快捷直选没有使用过滤后的可选项");
             probe.OpenAt(x, y); probe.Paste("missing");
-            probe.Move(1); probe.ChooseNth(0);
+            probe.Move(1); probe.Jump(0x23); probe.Jump(0x22); probe.ChooseNth(0);
             if (probe.SelectedId is not null || probe.ChosenId != "probe-10") throw new InvalidOperationException("空列表选择错误");
+            probe.ClickClear();
+            if (probe.SelectedId != "probe-0") throw new InvalidOperationException("清空搜索后没有重置选中项");
+            var panel = ((Grid)probe.Content).Children[0];
+            probe.Jump(0x22);
+            if (probe.SelectedId is null or "probe-0" or "probe-1" or "probe-99") throw new InvalidOperationException("向下翻页没有选择下一屏");
+            probe.Jump(0x21);
+            if (probe.SelectedId != "probe-0") throw new InvalidOperationException("向上翻页没有回到开头");
+            probe.Paste("1");
+            if (!ReferenceEquals(panel, ((Grid)probe.Content).Children[0])) throw new InvalidOperationException("同尺寸搜索重建了背景");
+            var count = probe.RowsCreated;
+            probe.Paste("");
+            if (count != probe.RowsCreated) throw new InvalidOperationException("空粘贴触发了重绘");
         }
         finally { probe.Close(); }
     }
@@ -242,6 +258,24 @@ internal static class PerformanceChecks
         }
         public NavigationProbe() : base("Pop 列表性能检查") { }
         public void OpenAt(int x, int y) => Open(x, y);
+        public void ClickClear()
+        {
+            UpdateLayout();
+            static Button? FindClear(DependencyObject parent)
+            {
+                if (parent is Button button && System.Windows.Automation.AutomationProperties.GetAutomationId(button) == "clear-search")
+                    return button;
+                for (var i = 0; i < VisualTreeHelper.GetChildrenCount(parent); i++)
+                    if (FindClear(VisualTreeHelper.GetChild(parent, i)) is { } child) return child;
+                return null;
+            }
+            var button = FindClear(this);
+            if (button?.Content is not Border { Child: FrameworkElement { IsVisible: true, ActualWidth: >= 10, ActualHeight: >= 10 } icon }
+                || !icon.IsDescendantOf(button))
+                throw new InvalidOperationException("搜索框没有显示清空图标");
+            button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            if (button.Visibility != Visibility.Collapsed) throw new InvalidOperationException("搜索词清空后仍显示清空按钮");
+        }
         protected override double PanelWidth => 380;
         protected override double ListHeight => 380;
         protected override string Placeholder => "性能检查";

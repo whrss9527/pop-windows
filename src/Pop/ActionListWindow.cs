@@ -23,6 +23,10 @@ internal sealed class ActionListWindow : SearchOverlay<PopAction>
     private IReadOnlyList<PopAction>? originalRing;
     private RingAppearance? style;
     private readonly Dictionary<string, int> slots = new(StringComparer.OrdinalIgnoreCase);
+    private const int InitialRows = 12;
+    private const double RowHeight = 38;
+    private readonly List<int> selectableRows = [];
+    private readonly List<(Button Button, PopAction Action)> actionRows = [];
     public bool CanReturnToRing => canReturn && SearchText.Length == 0;
     public event Action? BackRequested;
     /// 选了一个功能（回车或者鼠标点）
@@ -30,11 +34,42 @@ internal sealed class ActionListWindow : SearchOverlay<PopAction>
 
     public ActionListWindow() : base("Pop 全部功能")
     {
+        AddHandler(ScrollViewer.ScrollChangedEvent, new ScrollChangedEventHandler(ShowVisibleRows));
+        IsVisibleChanged += (_, _) => { if (!IsVisible) ClearRows(); };
+    }
+
+    private void ClearRows()
+    {
+        selectableRows.Clear();
+        actionRows.Clear();
+    }
+
+    // 每行保留固定高度和完整的辅助功能按钮，只延后屏幕外的图标与文字。
+    // 用实际布局坐标二分查找，分组标题、缩放取整都不会影响滚动定位。
+    private void ShowVisibleRows(object sender, ScrollChangedEventArgs e)
+    {
+        if (actionRows.Count <= InitialRows || e.ViewportHeight <= 0 ||
+            e.OriginalSource is not ScrollViewer { Content: FrameworkElement panel } ||
+            !actionRows[0].Button.IsDescendantOf(panel)) return;
+        double Top(int i) => actionRows[i].Button.TranslatePoint(new Point(), panel).Y;
+        var start = 0;
+        var end = actionRows.Count;
+        while (start < end)
+        {
+            var mid = (start + end) / 2;
+            if (Top(mid) < e.VerticalOffset - 3 * RowHeight) start = mid + 1;
+            else end = mid;
+        }
+        for (var i = start; i < actionRows.Count && Top(i) <= e.VerticalOffset + e.ViewportHeight + 2 * RowHeight; i++)
+        {
+            var (button, action) = actionRows[i];
+            button.Content ??= Line(action, false, button.IsEnabled, AutomationProperties.GetName(button), AutomationProperties.GetHelpText(button));
+        }
     }
 
     protected override double PanelWidth => 380;
     // 「更多」最多十二项，空间足够时一次展示全部格号；小屏仍由 SearchOverlay 限高。
-    protected override double ListHeight => (originalRing?.Count ?? 10) * 38;
+    protected override double ListHeight => (originalRing?.Count ?? 10) * RowHeight;
     protected override string Placeholder => originalRing is null ? "搜索：拼音 / 英文 · Ctrl+V 粘贴中文" : "搜索圆盘功能，或按对应键直接执行";
 
     protected override FrameworkElement? FilterControls()
@@ -85,24 +120,33 @@ internal sealed class ActionListWindow : SearchOverlay<PopAction>
 
     protected override IEnumerable<Entry> Query(string text)
     {
+        ClearRows();
         if (originalRing is { } original)
         {
+            var search = new ActionQuery(text);
             foreach (var action in original)
-                if (action.Matches(text) || DisplayName(action).Contains(text, StringComparison.OrdinalIgnoreCase))
+                if (search.Matches(action) || DisplayName(action).Contains(text, StringComparison.OrdinalIgnoreCase))
                     yield return new Entry(null, action, Available(action));
             yield break;
         }
-        var actions = Actions.Filter(text, content, enabled, availability.IsAvailable);
+        var actions = Actions.Filter(text, content, out var availableCount, enabled, availability.IsAvailable);
         if (text.Length > 0)
         {
-            foreach (var action in actions) yield return new Entry(null, action, availability.IsAvailable(action));
+            for (var i = 0; i < actions.Count; i++) yield return new Entry(null, actions[i], i < availableCount);
             yield break;
         }
         // 没有搜索词时：能用的按分组列出，用不了的放在最后
-        var available = actions.Where(a => availability.IsAvailable(a)).ToList();
+        var available = actions.Take(availableCount).ToList();
         if (Ranked.Length > 0)
         {
-            var top = Ranked.Select(id => available.Find(a => a.Id == id)).OfType<PopAction>().Take(5).ToList();
+            var byId = new Dictionary<string, PopAction>(StringComparer.Ordinal);
+            foreach (var action in available) byId.TryAdd(action.Id, action);
+            var top = new List<PopAction>(5);
+            foreach (var id in Ranked)
+            {
+                if (byId.Remove(id, out var action)) top.Add(action);
+                if (top.Count == 5) break;
+            }
             if (top.Count > 0) yield return new Entry("常用功能", null);
             foreach (var action in top)
             {
@@ -117,13 +161,12 @@ internal sealed class ActionListWindow : SearchOverlay<PopAction>
             yield return new Entry(category, null);
             foreach (var action in group) yield return new Entry(null, action);
         }
-        var unavailable = actions.Where(a => !availability.IsAvailable(a)).ToList();
-        if (unavailable.Count == 0) yield break;
+        if (availableCount == actions.Count) yield break;
         yield return new Entry("当前内容用不了", null);
-        foreach (var action in unavailable) yield return new Entry(null, action, false);
+        for (var i = availableCount; i < actions.Count; i++) yield return new Entry(null, actions[i], false);
     }
 
-    protected override FrameworkElement Row(PopAction action, bool selected, bool isEnabled, int index)
+    private DockPanel Line(PopAction action, bool selected, bool isEnabled, string name, string detail)
     {
         var theme = Palette;
         var line = new DockPanel { Height = 36, LastChildFill = true, Background = Brushes.Transparent };
@@ -158,7 +201,6 @@ internal sealed class ActionListWindow : SearchOverlay<PopAction>
         icon.VerticalAlignment = VerticalAlignment.Center;
         DockPanel.SetDock(icon, Dock.Left);
         line.Children.Add(icon);
-        var name = DisplayName(action);
         var title = new TextBlock
         {
             Text = name,
@@ -172,7 +214,6 @@ internal sealed class ActionListWindow : SearchOverlay<PopAction>
         };
         DockPanel.SetDock(title, Dock.Left);
         line.Children.Add(title);
-        var detail = isEnabled ? action.Summary : RingNavigation.UnavailableHint(action, content);
         line.Children.Add(new TextBlock
         {
             Text = detail,
@@ -182,14 +223,32 @@ internal sealed class ActionListWindow : SearchOverlay<PopAction>
             TextTrimming = TextTrimming.CharacterEllipsis,
             Margin = new Thickness(12, 0, 0, 0),
         });
+        return line;
+    }
+
+    protected override FrameworkElement Row(PopAction action, bool selected, bool isEnabled, int index)
+    {
+        var name = DisplayName(action);
+        var detail = isEnabled ? action.Summary : RingNavigation.UnavailableHint(action, content);
         var button = new Button
         {
-            Content = line, Template = RowTemplate, Padding = new Thickness(0), BorderThickness = new Thickness(0),
+            Height = 36, Template = RowTemplate, Padding = new Thickness(0), BorderThickness = new Thickness(0),
             // 覆盖按钮主题的左对齐，让短描述行的键帽也靠右、整行都能点击。
             HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Stretch,
             IsEnabled = isEnabled,
             Focusable = false, IsTabStop = false, FontFamily = Theme.TextFont,
         };
+        // 初次打开先画一屏并预留两行。选中、取消选中时会重建按钮，立刻画出新状态。
+        // index 是可用项序号。按行定位，两个位置引用同一个功能时也不互相覆盖。
+        var updating = index >= 0 && index < selectableRows.Count;
+        if (updating) actionRows[selectableRows[index]] = (button, action);
+        else
+        {
+            if (index >= 0) selectableRows.Add(actionRows.Count);
+            actionRows.Add((button, action));
+        }
+        if (selected || updating || actionRows.Count <= InitialRows)
+            button.Content = Line(action, selected, isEnabled, name, detail);
         AutomationProperties.SetAutomationId(button, "action-row-" + action.Id);
         AutomationProperties.SetName(button, name);
         AutomationProperties.SetHelpText(button, detail);

@@ -7,7 +7,7 @@ using Pop.Core;
 
 namespace Pop;
 
-/// 带搜索框的浮窗（「全部功能」和剪贴板历史）：毛玻璃底，上面是搜索框，中间是分组的列表，下面是按键提示。
+/// 带搜索框的浮窗（「全部功能」、剪贴板历史和常用短语）：毛玻璃底，上面是搜索框，中间是分组的列表，下面是按键提示。
 /// 不抢焦点，键盘输入由全局键盘钩子转过来
 internal abstract class SearchOverlay<T> : OverlayWindow where T : class
 {
@@ -17,6 +17,14 @@ internal abstract class SearchOverlay<T> : OverlayWindow where T : class
     private readonly Grid root = new();
     private readonly ScaleTransform scale = new(1, 1);
     private readonly TextBlock query = new();
+    private readonly TextBlock positionLabel = new();
+    private readonly Button clear = new()
+    {
+        Template = new ControlTemplate(typeof(Button)) { VisualTree = new FrameworkElementFactory(typeof(ContentPresenter)) },
+        Width = 24, Height = 24, Focusable = false, Cursor = System.Windows.Input.Cursors.Hand,
+        Background = Brushes.Transparent, BorderThickness = new Thickness(0), Padding = new Thickness(0),
+        Margin = new Thickness(4, 0, -6, 0), ToolTip = "清空搜索",
+    };
     private readonly StackPanel rows = new();
     private readonly ScrollViewer scroller = new() { VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Focusable = false };
     private readonly List<(Entry Entry, FrameworkElement Element, int Number)> painted = [];
@@ -38,13 +46,18 @@ internal abstract class SearchOverlay<T> : OverlayWindow where T : class
         root.RenderTransform = scale;
         Content = root;
         scroller.Content = rows;
+        System.Windows.Automation.AutomationProperties.SetName(clear, "清空搜索");
+        System.Windows.Automation.AutomationProperties.SetAutomationId(clear, "clear-search");
+        clear.Click += (_, _) => ClearSearch();
         IsVisibleChanged += (_, _) =>
         {
             if (IsVisible) return;
             // 浮窗长期复用；隐藏时拆开视觉树，释放上一批文本、图片和毛玻璃屏幕快照。
             rows.Children.Clear(); painted.Clear(); entries.Clear(); selectable.Clear(); selected = -1;
             root.Children.Clear(); query.Text = ""; SearchText = "";
+            if (clear.Parent is Panel clearParent) clearParent.Children.Remove(clear);
             layout = null; backdrop = null;
+            if (positionLabel.Parent is Panel positionParent) positionParent.Children.Remove(positionLabel);
             if (query.Parent is Panel queryParent) queryParent.Children.Remove(query);
             if (scroller.Parent is Panel scrollerParent) scrollerParent.Children.Remove(scroller);
         };
@@ -100,7 +113,7 @@ internal abstract class SearchOverlay<T> : OverlayWindow where T : class
         root.BeginAnimation(OpacityProperty, null);
         root.Opacity = 0;
         Show();
-        Dispatcher.BeginInvoke(() => { if (IsVisible) Reflow(); }, System.Windows.Threading.DispatcherPriority.Loaded);
+        Dispatcher.BeginInvoke(() => { if (IsVisible) Reflow(afterShow: true); }, System.Windows.Threading.DispatcherPriority.Loaded);
         scale.CenterX = Width / 2;
         scale.CenterY = Theme.ShadowPad;
         var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
@@ -121,7 +134,7 @@ internal abstract class SearchOverlay<T> : OverlayWindow where T : class
         return (left, top, width, h);
     }
 
-    private void Reflow()
+    private void Reflow(bool afterShow = false)
     {
         if (layout is null) return;
         // ScrollViewer 会延后更新内容范围，直接读它的 DesiredSize 可能沿用上一次视口高度。
@@ -136,6 +149,12 @@ internal abstract class SearchOverlay<T> : OverlayWindow where T : class
         layout.Measure(new Size(panelWidth, double.PositiveInfinity));
         var height = Math.Ceiling(layout.DesiredSize.Height);
         var (left, top, width, h) = BoundsFor(height);
+        // 同一次打开时，锚点、宽度与背景快照固定。列表仍然占满视口时复用已挂载的毛玻璃。
+        if (!afterShow && layout.Parent is Grid existing && existing.Height == height)
+        {
+            EnsureSelectedVisible();
+            return;
+        }
         if (layout.Parent is Panel old) old.Children.Remove(layout);
         root.Children.Clear();
         var panel = Frost.Panel(backdrop, left, top, panelWidth, height, Theme.OverlayRadius, Palette, layout);
@@ -157,7 +176,20 @@ internal abstract class SearchOverlay<T> : OverlayWindow where T : class
         Paste(c.ToString());
     }
 
-    public void Paste(string text) { SearchText = SearchQuery.Append(SearchText, text); Refresh(resetScroll: true); }
+    public void Paste(string text)
+    {
+        var next = SearchQuery.Append(SearchText, text);
+        if (SearchText == next) return;
+        SearchText = next;
+        Refresh(resetScroll: true);
+    }
+
+    private void ClearSearch()
+    {
+        if (SearchText.Length == 0) return;
+        SearchText = "";
+        Refresh(resetScroll: true);
+    }
 
     public void Backspace()
     {
@@ -177,6 +209,28 @@ internal abstract class SearchOverlay<T> : OverlayWindow where T : class
             position = (int)(next < 0 ? next + selectable.Count : next);
         }
         Select(selectable[position]);
+    }
+
+    // PageUp / PageDown 按当前可视高度移动，计入分组标题及禁用行占用的空间。
+    // Home / End 直接选首尾，翻到边界时停住，和上下方向键的循环选择分开。
+    public void Jump(int vk)
+    {
+        if (selectable.Count == 0) return;
+        if (vk is 0x23 or 0x24)
+        {
+            Select(vk == 0x24 ? selectable[0] : selectable[^1]);
+            return;
+        }
+        var direction = vk == 0x21 ? -1 : 1;
+        var target = selected;
+        var remaining = scroller.Height - painted[selected].Element.DesiredSize.Height;
+        for (var i = selected + direction; i >= 0 && i < painted.Count; i += direction)
+        {
+            remaining -= painted[i].Element.DesiredSize.Height;
+            if (remaining < 0 && target != selected) break;
+            if (painted[i].Number >= 0) target = i;
+        }
+        Select(target);
     }
 
     public void Choose()
@@ -217,6 +271,27 @@ internal abstract class SearchOverlay<T> : OverlayWindow where T : class
         icon.VerticalAlignment = VerticalAlignment.Center;
         DockPanel.SetDock(icon, Dock.Left);
         search.Children.Add(icon);
+        if (clear.Parent is Panel oldClear) oldClear.Children.Remove(clear);
+        // 用完整的 24 DIP 点击区域，避免系统按钮模板的默认内边距挤掉图标。
+        var clearFace = new Border
+        {
+            Width = 24, Height = 24, CornerRadius = new CornerRadius(12),
+            Background = Brushes.Transparent,
+            Child = Icons.Make(WpfUi.SymbolRegular.Dismiss16, 15, theme.Brush(theme.SecondaryText)),
+        };
+        clearFace.MouseEnter += (_, _) => clearFace.Background = theme.Brush(theme.Hover);
+        clearFace.MouseLeave += (_, _) => clearFace.Background = Brushes.Transparent;
+        clear.Content = clearFace;
+        DockPanel.SetDock(clear, Dock.Right);
+        search.Children.Add(clear);
+        if (positionLabel.Parent is Panel oldPosition) oldPosition.Children.Remove(positionLabel);
+        positionLabel.VerticalAlignment = VerticalAlignment.Center;
+        positionLabel.Margin = new Thickness(8, 0, 0, 0);
+        positionLabel.FontSize = Theme.Caption;
+        positionLabel.Foreground = theme.Brush(theme.SecondaryText);
+        positionLabel.ToolTip = "当前位置 / 可选项数 · PageUp、PageDown 翻页 · Home、End 首尾";
+        DockPanel.SetDock(positionLabel, Dock.Right);
+        search.Children.Add(positionLabel);
         query.FontSize = Theme.Body;
         query.VerticalAlignment = VerticalAlignment.Center;
         query.TextTrimming = TextTrimming.CharacterEllipsis;
@@ -276,20 +351,28 @@ internal abstract class SearchOverlay<T> : OverlayWindow where T : class
         var theme = Palette;
         query.Text = SearchText.Length == 0 ? Placeholder : SearchText + "▏";
         query.Foreground = theme.Brush(SearchText.Length == 0 ? theme.TertiaryText : theme.Text);
+        clear.Visibility = SearchText.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
         entries = Query(SearchText).ToList();
         selectable.Clear();
         for (var i = 0; i < entries.Count; i++)
             if (entries[i].Item is not null && entries[i].Enabled) selectable.Add(i);
         selected = selectable.Count > 0 ? selectable[0] : -1;
         Paint();
+        UpdatePosition();
         Reflow();
+    }
+
+    private void UpdatePosition()
+    {
+        positionLabel.Text = selected < 0 ? "0" : $"{painted[selected].Number + 1} / {selectable.Count}";
     }
 
     private void Select(int index)
     {
-        if (selected == index) return;
+        if (index < 0 || index >= painted.Count || painted[index].Number < 0) return;
+        if (selected == index) { EnsureSelectedVisible(); return; }
         var previous = selected; selected = index;
-        UpdateRow(previous); UpdateRow(selected); EnsureSelectedVisible();
+        UpdateRow(previous); UpdateRow(selected); UpdatePosition(); EnsureSelectedVisible();
     }
 
     // 方向键只更新旧、新选中的两行，保留其他行、图片和事件处理器。
@@ -387,7 +470,6 @@ internal abstract class SearchOverlay<T> : OverlayWindow where T : class
             rows.Children.Add(element);
             painted.Add((entry, element, rowNumber));
         }
-        EnsureSelectedVisible();
     }
 
     private void EnsureSelectedVisible()
