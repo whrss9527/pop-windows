@@ -11,6 +11,8 @@ public static class SettingsCatalog
     [
         new("guide", "general", "使用指南", "查看当前唤起方式、可用快捷键和常用操作", "帮助 新手 入门 guide help getting started"),
         new("enabled", "general", "暂停或恢复鼠标唤起", "保留全局快捷键，临时关闭鼠标触发", "通用 开关 启用 暂停 enabled pause mouse"),
+        new("appearance", "general", "应用外观", "跟随系统或固定为浅色、深色", "通用 外观 主题 明暗 颜色 appearance theme dark light"),
+        new("usage", "general", "常用功能排序", "按使用习惯排列全部功能，清空本机使用记录", "通用 排序 推荐 学习 usage recent"),
         new("startup", "general", "开机启动", "登录 Windows 后自动运行 Pop", "通用 自动启动 自启 startup autostart"),
         new("trigger", "triggers", "唤起方式与长按时间", "设置右键长按、修饰键右键、中键或仅使用快捷键", "唤起 按住 延迟 时间 灵敏度 鼠标 trigger hold delay hk"),
         new("excluded", "triggers", "排除指定应用", "保留这些程序原有的鼠标操作", "唤起 游戏 远程 桌面 排除 黑名单 excluded ignore apps"),
@@ -18,6 +20,7 @@ public static class SettingsCatalog
         new("rules", "rules", "直达规则与优先级", "按内容类型选择直接运行的功能及匹配顺序", "规则 自动 结果 算式 颜色 外文 direct rules priority"),
         new("shortcuts", "shortcuts", "功能快捷键", "录入组合键、查看冲突或恢复默认", "快捷键 热键 键盘 kjj kuaijiejian hotkey shortcut keyboard ctrl alt win"),
         new("ring", "ring", "圆盘布局", "设置格数、各方向的功能和松开后的行为", "圆盘 菜单 格子 方向 布局 ring menu slots yp"),
+        new("ring-style", "ring", "圆盘按钮外观", "调整按钮形状、大小和显示名称", "圆盘 形状 大小 圆角 圆形 方形 缩放 改名 别名 ring shape scale name"),
         new("app-ring", "ring", "每个应用的独立圆盘", "为指定程序设置布局，其他应用继承默认", "圆盘 独立 应用 程序 布局 app ring layout"),
         new("tools", "actions", "内置工具开关", "启用或停用文字、编码、截图、取色等功能", "功能 大写 小写 JSON 编码 截图 OCR 取色 标尺 哈希 base64 hash tools actions"),
         new("plugins", "actions", "我的插件", "新建、导入、编辑和试运行网址或脚本插件", "功能 插件 脚本 网址 扩展 plugin javascript shell powershell cj"),

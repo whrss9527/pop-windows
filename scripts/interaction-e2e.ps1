@@ -326,8 +326,18 @@ try {
     Reset-Selection
     [PopCi.Native]::SetCursorPos(8, 8) | Out-Null
     Invoke-RightDown; Wait-Window 'Pop 圆盘' $true; Invoke-RightUp
-    Invoke-Key 0x33 # 角落第三格「更多」
-    Wait-Window 'Pop 全部功能' $true
+    Invoke-Key 0x25 # 从圆心向前选中最后一个入口「更多」，数字键始终是原圆盘格号
+    [PopCi.Native]::keybd_event(0x0D, 0, 0, [UIntPtr]::Zero)
+    try {
+        Wait-Window 'Pop 全部功能' $true
+        # 模拟按住回车的重复按下，不应再执行列表里的字数统计。
+        [PopCi.Native]::keybd_event(0x0D, 0, 0, [UIntPtr]::Zero)
+        Start-Sleep -Milliseconds 400
+        Wait-Window 'Pop 全部功能' $true
+    } finally {
+        [PopCi.Native]::keybd_event(0x0D, 0, 2, [UIntPtr]::Zero)
+    }
+    Passed 'corner-held-enter'
     Invoke-Key 0x25 # 左方向键返回原菜单
     Wait-Window 'Pop 圆盘' $true
     Passed 'corner-more-back'

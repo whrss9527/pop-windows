@@ -47,9 +47,12 @@ public sealed class UpdateClient(HttpClient http, ReleasePackage package = Relea
     }
 
     public async Task<ReleaseInfo?> CheckAsync(string feed, SemVersion current, bool includePrerelease, CancellationToken ct)
+        => (await UpdatesAsync(feed, current, includePrerelease, ct)).FirstOrDefault();
+
+    public async Task<IReadOnlyList<ReleaseInfo>> UpdatesAsync(string feed, SemVersion current, bool includePrerelease, CancellationToken ct)
     {
         var json = await GetStringAsync(feed, ct);
-        return ReleaseFeed.PickUpdate(ReleaseFeed.Parse(json, package), current, includePrerelease);
+        return ReleaseFeed.Updates(ReleaseFeed.Parse(json, package), current, includePrerelease);
     }
 
     /// 下载安装包和校验和，校验后解压，返回新 Pop.exe 的路径

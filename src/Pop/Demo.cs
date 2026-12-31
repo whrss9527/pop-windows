@@ -1,4 +1,7 @@
 using System.Windows;
+using System.Windows.Automation;
+using System.Windows.Automation.Peers;
+using System.Windows.Automation.Provider;
 using System.Windows.Controls;
 using System.Windows.Documents;
 using System.Windows.Media;
@@ -166,6 +169,8 @@ internal static class Demo
                 var cards = new List<(string Name, CardContent Content)>
                 {
                     ("card-translate", TranslationCards.Result(original, new TranslationResult("选中任意文字，然后按住鼠标右键。Pop 会列出可以对它做的事。", "en", "zh-Hans", "必应翻译"))),
+                    ("card-dictionary", LookupPage.Start("getUserName", new AppSettings(), dictionary: true).Definitions()),
+                    ("card-identifier", LookupPage.Start("getUserName", new AppSettings()).Translated(new TranslationResult("获取用户名", "en", "zh-Hans", "必应翻译"))),
                     ("card-translating", TranslationCards.Loading(original, "zh-Hans")),
                     ("card-math", DirectResults.For(ContentClassifier.Classify("128*3+7"))!),
                     ("card-unit", DirectResults.For(ContentClassifier.Classify("5 km"))!),
@@ -187,6 +192,24 @@ internal static class Demo
                     card.ShowResult(x, y, content);
                     await Wait(500);
                     Shot(name);
+                    if (name == "card-identifier" && content.Lookup is { } page)
+                    {
+                        int requests = 0;
+                        card.LookupRequested += (next, left, top) =>
+                        {
+                            requests++;
+                            if (next.Dictionary) card.ShowResult(left, top, next.Definitions());
+                            else if (next.Cached is { } cached) card.ShowResult(left, top, next.Translated(cached));
+                            else throw new InvalidOperationException("切回同一选区没有复用译文");
+                        };
+                        card.ChangeLookup(page, LookupCommand.Part2);
+                        if (card.ActiveLookup is not { Part: 1 } part || card.PrimaryText?.Contains("user") != true)
+                            throw new InvalidOperationException("拆词释义未更新复制内容");
+                        card.ChangeLookup(page, LookupCommand.Alternative);
+                        card.ChangeLookup(part, LookupCommand.Translate);
+                        if (requests != 2 || card.PrimaryText != content.PrimaryText)
+                            throw new InvalidOperationException("旧卡片操作覆盖了当前选区");
+                    }
                     card.Dismiss();
                     await Wait(250);
                     card.Close();
@@ -315,6 +338,8 @@ internal static class Demo
                 app.UpdateSettings(s =>
                 {
                     s.AppRings["notepad"] = ["copy", "ocr", "pin", "all"];
+                    s.AppRingAppearances["notepad"] = new RingAppearance { Shape = RingButtonShape.Square, Scale = 1.25 };
+                    s.AppRingAppearances["notepad"].SetName("ocr", "识字");
                     s.TriggerMode = TriggerMode.ModifierRightClick;
                     s.TriggerModifier = TriggerModifier.Control;
                     s.ActionShortcuts["upper"] = new(6, 0x55);
@@ -325,9 +350,10 @@ internal static class Demo
                 {
                     window.Navigate("triggers"); await Wait(600); Shot("settings-triggers-modifier");
                     window.EditApplicationRing("notepad"); await Wait(600); Shot("settings-ring-application");
+                    window.PreviewSettingsScroll(380); await Wait(300); Shot("settings-ring-appearance");
                     window.Navigate("shortcuts"); await Wait(600); Shot("settings-shortcuts-configured");
                 }
-                app.UpdateSettings(s => { s.AppRings.Clear(); s.ActionShortcuts.Clear(); s.TriggerMode = TriggerMode.LongPressRight; s.TriggerModifier = TriggerModifier.Alt; s.SelectionToolbar = false; s.TriggerExcludedApps.Clear(); });
+                app.UpdateSettings(s => { s.AppRings.Clear(); s.AppRingAppearances.Clear(); s.ActionShortcuts.Clear(); s.TriggerMode = TriggerMode.LongPressRight; s.TriggerModifier = TriggerModifier.Alt; s.SelectionToolbar = false; s.TriggerExcludedApps.Clear(); });
                 // 插件编辑器：一个脚本插件、一个网址插件，脚本插件先试运行一下
                 if (window is not null)
                     foreach (var manifest in app.Plugins.Manifests.OrderBy(m => m.Action.Type == PluginActionType.Url ? 1 : 0).Take(2))
@@ -450,9 +476,40 @@ internal static class Demo
                 await Wait(400); Shot("ring-twelve"); ring.Dismiss(); await Wait(160);
                 ring.ShowAt((int)work.Left + 4, (int)work.Top + 4, twelve);
                 await Wait(400); Shot("ring-corner");
-                if (!ring.Layout.IsArc || ring.Items.Count != 3 || ring.Items[^1].Id != Actions.All.Id)
+                if (!ring.Layout.IsArc || ring.Items.Count < 2 || !ring.HasOverflow || ring.Items[^1].Id != Actions.All.Id)
                     throw new InvalidOperationException("角落菜单没有保留更多入口");
-                ring.Close();
+                ring.Dismiss(); await Wait(160);
+                var style = new RingAppearance { Shape = RingButtonShape.Circle, Scale = 1.2 };
+                style.SetName("copy", "拷贝");
+                ring.ShowAt(x, y, RingItems.Default, style);
+                ring.SetContent(ClassifiedContent.Empty, RingItems.Default);
+                ring.Highlight(0);
+                await Wait(400); Shot("ring-circle-disabled"); ring.Close();
+
+                var more = new ActionListWindow();
+                string? chosen = null;
+                more.Chosen += action => chosen = action.Id;
+                more.ShowFor(ClassifiedContent.Empty, x, y, _ => true, true, twelve, style);
+                more.Move(-1);
+                await Wait(400); Shot("ring-more");
+                var selected = FindAction(more, "action-row-all");
+                if (selected is null || AutomationProperties.GetItemStatus(selected) != "已选中" ||
+                    AutomationProperties.GetAcceleratorKey(selected) != "=" ||
+                    new ButtonAutomationPeer(selected).GetPattern(PatternInterface.Invoke) is not IInvokeProvider)
+                    throw new InvalidOperationException("更多列表未提供当前选择、按键提示或辅助功能按钮");
+                more.ChooseSlot(0);
+                if (chosen is not null) throw new InvalidOperationException("更多列表执行了不可用选项");
+                more.ChooseSlot(11);
+                if (chosen != "all") throw new InvalidOperationException("更多列表未按原格号选择第十二项");
+                more.Close();
+
+                static Button? FindAction(DependencyObject node, string id)
+                {
+                    if (node is Button button && AutomationProperties.GetAutomationId(button) == id) return button;
+                    for (var i = 0; i < VisualTreeHelper.GetChildrenCount(node); i++)
+                        if (FindAction(VisualTreeHelper.GetChild(node, i), id) is { } match) return match;
+                    return null;
+                }
             });
 
         if (Want("feedback"))

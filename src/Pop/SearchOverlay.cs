@@ -95,7 +95,7 @@ internal abstract class SearchOverlay<T> : OverlayWindow where T : class
         var (left, top, w, h) = BoundsFor(fullHeight);
         // 一次捕获可展开到的完整范围；搜索、删除后调整尺寸时复用，不把窗口自己截进背景。
         backdrop = Frost.Capture(left, top, w, h, monitorScale);
-        Refresh();
+        Refresh(resetScroll: true);
         MarkShowing();
         root.BeginAnimation(OpacityProperty, null);
         root.Opacity = 0;
@@ -157,13 +157,13 @@ internal abstract class SearchOverlay<T> : OverlayWindow where T : class
         Paste(c.ToString());
     }
 
-    public void Paste(string text) { SearchText = SearchQuery.Append(SearchText, text); Refresh(); }
+    public void Paste(string text) { SearchText = SearchQuery.Append(SearchText, text); Refresh(resetScroll: true); }
 
     public void Backspace()
     {
         if (SearchText.Length == 0) return;
         SearchText = SearchQuery.Backspace(SearchText);
-        Refresh();
+        Refresh(resetScroll: true);
     }
 
     public void Move(int delta)
@@ -270,8 +270,9 @@ internal abstract class SearchOverlay<T> : OverlayWindow where T : class
         VerticalAlignment = VerticalAlignment.Center,
     };
 
-    private void Refresh()
+    private void Refresh(bool resetScroll = false)
     {
+        if (resetScroll) scroller.ScrollToTop();
         var theme = Palette;
         query.Text = SearchText.Length == 0 ? Placeholder : SearchText + "▏";
         query.Foreground = theme.Brush(SearchText.Length == 0 ? theme.TertiaryText : theme.Text);
@@ -302,7 +303,7 @@ internal abstract class SearchOverlay<T> : OverlayWindow where T : class
         // WPF 的 VisualCollection 不允许直接覆盖仍有视觉父项的槽位。
         grid.Children.RemoveAt(0); grid.Children.Insert(0, content);
         grid.Children[1].Visibility = active ? Visibility.Visible : Visibility.Collapsed;
-        row.Background = active ? Palette.Brush(Palette.Selected)
+        row.Background = active ? Palette.Brush(Palette.AccentSoft)
             : row.IsMouseOver ? Palette.Brush(Palette.Hover) : Brushes.Transparent;
     }
 
@@ -365,7 +366,7 @@ internal abstract class SearchOverlay<T> : OverlayWindow where T : class
                     Padding = new Thickness(10, 0, 10, 0),
                     Margin = new Thickness(0, 1, 0, 1),
                     CornerRadius = new CornerRadius(Theme.ControlRadius),
-                    Background = isSelected ? theme.Brush(theme.Selected) : Brushes.Transparent,
+                    Background = isSelected ? theme.Brush(theme.AccentSoft) : Brushes.Transparent,
                     Opacity = entry.Enabled ? 1 : 0.42,
                     Cursor = entry.Enabled ? System.Windows.Input.Cursors.Hand : null,
                 };

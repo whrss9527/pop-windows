@@ -9,6 +9,7 @@ namespace Pop;
 
 internal sealed partial class SettingsWindow
 {
+    private Expander? updateNotes;
     private TextBlock? updateStatus;
     private ProgressBar? updateProgress;
     private WpfUi.Button? updateAction;
@@ -43,12 +44,32 @@ internal sealed partial class SettingsWindow
         updateAction.VerticalAlignment = VerticalAlignment.Center;
         AutomationProperties.SetAutomationId(updateAction, "update-action");
         Grid.SetColumn(updateAction, 2); hero.Children.Add(updateAction);
+        updateNotes = new Expander { Margin = new Thickness(0, 4, 0, 0) };
+        AutomationProperties.SetAutomationId(updateNotes, "update-notes");
         RefreshUpdateFeedback();
+    }
+
+    private void RefreshUpdateNotes()
+    {
+        var releases = app.Updater.Updates;
+        if (updateNotes is null || ReferenceEquals(updateNotes.Tag, releases)) return;
+        updateNotes.Tag = releases;
+        updateNotes.Visibility = releases.Count == 0 ? Visibility.Collapsed : Visibility.Visible;
+        updateNotes.Header = $"更新说明 · 共 {releases.Count} 个可用版本";
+        var list = new StackPanel { Margin = new Thickness(16, 6, 16, 12) };
+        foreach (var release in releases)
+        {
+            list.Children.Add(Section(release.Version + (release.Prerelease ? " · 测试版" : ""), list.Children.Count == 0));
+            var text = release.Changes;
+            list.Children.Add(Label(text.Length == 0 ? "此版本没有附带说明。" : text, Theme.Body, "TextFillColorSecondaryBrush"));
+        }
+        updateNotes.Content = list;
     }
 
     private void RefreshUpdateFeedback()
     {
         if (updateStatus is null || updateProgress is null || updateAction is null) return;
+        RefreshUpdateNotes();
         var updater = app.Updater;
         var status = updater.Status ?? (updater.Available is { } release ? $"可以更新到 {release.Version}" : updateMessage);
         if (updater.IsBusy && updater.DownloadFraction is { } fraction)

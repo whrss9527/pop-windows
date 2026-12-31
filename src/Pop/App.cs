@@ -31,6 +31,21 @@ internal sealed partial class App : Application
         settingsDocument = options.DemoShots is null ? SettingsDocument.Open(Paths.Settings) : null;
         Settings = settingsDocument?.Settings ?? new AppSettings();
         Updater = new Updater(() => Settings);
+        Usage = IsDemo ? new ActionUsage() : ActionUsage.Load(UsagePath);
+        usageSave.Tick += (_, _) => SaveUsage();
+    }
+
+    private static string UsagePath => Path.Combine(Paths.LocalData, "usage.json");
+    private readonly System.Windows.Threading.DispatcherTimer usageSave = new() { Interval = TimeSpan.FromSeconds(1) };
+    public ActionUsage Usage { get; }
+
+    public bool SaveUsage()
+    {
+        usageSave.Stop();
+        if (IsDemo) return true;
+        try { Usage.Save(UsagePath); return true; }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        { Log.Error("未能保存常用功能记录", e); return false; }
     }
 
     public AppSettings Settings { get; private set; }
@@ -88,6 +103,8 @@ internal sealed partial class App : Application
         history = new ClipboardHistory(() => Settings);
         appliedClipboardPolicy = ClipboardRetentionPolicy.For(Settings);
         coordinator = new Coordinator(Dispatcher, hook, () => Settings, history, () => Plugins, PluginRunner);
+        coordinator.Usage = Usage;
+        coordinator.UsageChanged += () => { usageSave.Stop(); usageSave.Start(); };
         watchdog = new UiWatchdog(Dispatcher);
         ConfigureHotKeys();
         tray = new TrayIcon(this);
@@ -162,6 +179,11 @@ internal sealed partial class App : Application
             hook.SelectionToolbar = Settings.SelectionToolbar;
             hook.ExcludeApplications(Settings.TriggerExcludedApps);
         }
+        if (Theme.Preference != Settings.Appearance)
+        {
+            Theme.Preference = Settings.Appearance;
+            ApplyAppearance();
+        }
         coordinator?.SettingsUpdated();
         history?.ApplyRecordingPolicy();
         var policy = ClipboardRetentionPolicy.For(Settings);
@@ -219,6 +241,7 @@ internal sealed partial class App : Application
     /// WPF-UI 的控件样式和配色，跟随系统的深浅色和主题色
     private void SetUpAppearance()
     {
+        Theme.Preference = Settings.Appearance;
         var dark = Theme.SystemIsDark();
         Resources.MergedDictionaries.Add(new Wpf.Ui.Markup.ThemesDictionary { Theme = dark ? ApplicationTheme.Dark : ApplicationTheme.Light });
         Resources.MergedDictionaries.Add(new Wpf.Ui.Markup.ControlsDictionary());
@@ -367,6 +390,9 @@ internal sealed partial class App : Application
 
     public (int Count, long Bytes) ClipboardStatistics() => history?.Store.Statistics() ?? (0, 0);
 
+    public (string Directory, string? Error, string? DamagedCopyName) ClipboardStorageInfo() =>
+        (history?.Store.Directory ?? ClipboardStore.DefaultDirectory, history?.Store.OpenError, history?.Store.DamagedCopyName);
+
     private SettingsWindow? settingsWindow;
 
     public void ShowSettings() => ShowSettings(null);
@@ -456,6 +482,7 @@ internal sealed partial class App : Application
 
     protected override void OnExit(ExitEventArgs e)
     {
+        if (usageSave.IsEnabled) SaveUsage();
         FlushPendingSettings(); base.OnExit(e);
     }
 

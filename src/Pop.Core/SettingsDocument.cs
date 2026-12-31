@@ -39,7 +39,7 @@ public sealed class SettingsDocument
 
     // 无法确认旧偏好时，不默默开始鼠标触发或剪贴板记录；设置和全局快捷键仍可使用。
     private static AppSettings TemporarySettings() => new()
-    { Enabled = false, ClipboardHistory = false, SelectionToolbar = false, ClipboardAutomaticCleanup = false };
+    { Enabled = false, LearnUsage = false, ClipboardHistory = false, SelectionToolbar = false, ClipboardAutomaticCleanup = false };
 
     private static bool TryRead(byte[] bytes, out AppSettings? settings)
     {

@@ -38,6 +38,7 @@ public enum ActionEffect
     ShowSettings,
     /// 翻译 Text，结果显示在卡片上（要联网，由界面异步完成）
     Translate,
+    Dictionary,
     /// 在后台运行自定义插件（Text 是插件 ID）：调用 PluginRunner.RunAsync 得到真正要做的事
     RunPlugin,
 }
@@ -117,6 +118,10 @@ public static partial class Actions
     public static readonly PopAction Translate = new("translate", "翻译", "Translate24", "fy fanyi translate", ContentKind.Text,
         c => new ActionResult(ActionEffect.Translate, c.Text), Category: Common, Summary: "在卡片里显示译文，可以复制或替换原文");
 
+    public static readonly PopAction Dictionary = new("dictionary", "查词", "BookOpen24", "词典 cc chaci cidian dictionary lookup", ContentKind.Text,
+        c => new ActionResult(ActionEffect.Dictionary, c.Text), c => LookupSelection.Parse(c.Text)?.HasEnglish == true,
+        Category: Common, Summary: "离线查英汉释义，支持短语和拆词");
+
     public static readonly PopAction Upper = new("upper", "大写", "TextCaseUppercase24", "dx daxie upper uppercase", ContentKind.Text,
         c => ActionResult.Replace(TextActions.ToUpper(c.OriginalText)), Category: TextCategory, Summary: "转成大写并替换原文");
 
@@ -193,6 +198,7 @@ public static partial class Actions
     {
         var list = new List<PopAction> { Copy, Search, Open, Translate, ClipboardHistory, Snippets, Awake, Settings, ScreenText, Annotate, ScreenPin, ColorPicker, Ruler, Calculate, Units, Color, Time, Number, Count, Upper, Lower };
         list.AddRange(TextTools());
+        list.Add(Dictionary); // 保留旧圆盘补位时的顺序。
         return list;
     }
 
@@ -247,9 +253,9 @@ public static class RingItems
     /// 按选中的内容调整圆盘：选中链接、邮箱或路径时，「搜索」换成「打开」（圆盘上已经有「打开」时不换）
     public static IReadOnlyList<PopAction> For(ClassifiedContent content) => For(Default, content);
 
-    public static IReadOnlyList<PopAction> For(IReadOnlyList<PopAction> ring, ClassifiedContent content)
+    public static IReadOnlyList<PopAction> For(IReadOnlyList<PopAction> ring, ClassifiedContent content, Func<string, bool>? enabled = null)
     {
-        if (!Actions.Open.IsAvailable(content) || ring.Contains(Actions.Open)) return ring;
+        if (!Actions.Open.IsAvailable(content) || enabled?.Invoke(Actions.Open.Id) == false || ring.Contains(Actions.Open)) return ring;
         return ring.Select(i => i.Id == Actions.Search.Id ? Actions.Open : i).ToList();
     }
 }

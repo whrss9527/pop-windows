@@ -298,6 +298,11 @@ internal sealed partial class ResultCard : OverlayWindow
         cardScroller = scroller;
         panel.Children.Add(scroller);
 
+        if (content.Lookup is { } page)
+        {
+            var controls = LookupControls(page, theme);
+            if (controls.Children.Count > 0) scrollContent.Children.Add(controls);
+        }
         if (content.Loading)
         {
             var loading = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 12, 0, 4) };
@@ -311,6 +316,10 @@ internal sealed partial class ResultCard : OverlayWindow
                 Foreground = theme.Brush(theme.SecondaryText),
             });
             scrollContent.Children.Add(loading);
+        }
+        else if (content.Lookup?.Entries is { Length: > 0 } entries)
+        {
+            AddDefinitions(scrollContent, entries, theme);
         }
         else if (!string.IsNullOrEmpty(content.Body))
         {

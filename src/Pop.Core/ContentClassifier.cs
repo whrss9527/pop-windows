@@ -132,17 +132,8 @@ public static partial class ContentClassifier
         return text.Any(char.IsAsciiDigit) && text.Any(char.IsAsciiLetter) && new ScriptProfile(text).Han == 0;
     }
 
-    /// 单个英文单词（可以带连字符、撇号），或者不超过 8 个字的纯中文词
-    public static bool IsSingleWord(string text)
-    {
-        var elements = new StringInfo(text).LengthInTextElements;
-        if (elements > 40 || !char.IsLetter(text[0]) || !char.IsLetter(text[^1])) return false;
-        foreach (var r in text.EnumerateRunes())
-            if (!Rune.IsLetter(r) && r.Value is not ('-' or '\'' or '’')) return false;
-        var profile = new ScriptProfile(text);
-        if (profile.Han > 0) return profile.Han == elements && elements <= 8;
-        return elements >= 2 && profile.Kana == 0 && profile.Hangul == 0;
-    }
+    /// 单个英文单词、短标识符或者不超过 8 个字的纯中文词
+    public static bool IsSingleWord(string text) => LookupSelection.Parse(text)?.IsWord == true;
 
     /// 选中的是本机上存在的路径（C:\…、\\服务器\…，%USERPROFILE% 这样的环境变量会展开）
     public static string? DetectFilePath(string text)

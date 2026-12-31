@@ -13,7 +13,13 @@ public sealed record ReleaseInfo(
     bool Prerelease,
     string PackageName,
     string PackageUrl,
-    string ChecksumsUrl);
+    string ChecksumsUrl)
+{
+    // 去掉每个版本末尾重复的安装说明，保留纯文本，不解析远程 HTML 或链接。
+    public string Changes => string.Join("\n", Notes.ReplaceLineEndings("\n").Split('\n')
+        .TakeWhile(line => line.Trim() != "## 安装")
+        .Select(line => line.StartsWith("- ", StringComparison.Ordinal) ? "•  " + line[2..] : line)).Trim();
+}
 
 /// 读 GitHub Releases 接口（/repos/{owner}/{repo}/releases）返回的列表，挑出可以更新的版本
 public static class ReleaseFeed
@@ -59,11 +65,11 @@ public static class ReleaseFeed
 
     /// 比当前版本新的里面最新的一个；includePrerelease 为 false 时不看测试版
     public static ReleaseInfo? PickUpdate(IEnumerable<ReleaseInfo> releases, SemVersion current, bool includePrerelease) =>
-        releases
-            .Where(r => includePrerelease || !r.Prerelease)
-            .Where(r => r.Version > current)
-            .OrderByDescending(r => r.Version)
-            .FirstOrDefault();
+        Updates(releases, current, includePrerelease).FirstOrDefault();
+
+    public static IReadOnlyList<ReleaseInfo> Updates(IEnumerable<ReleaseInfo> releases, SemVersion current, bool includePrerelease) =>
+        releases.Where(r => (includePrerelease || !r.Prerelease) && r.Version > current)
+            .DistinctBy(r => r.Version).OrderByDescending(r => r.Version).ToArray();
 
     private static string? GetString(JsonElement e, string name) =>
         e.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString() : null;

@@ -61,7 +61,7 @@ internal sealed partial class Coordinator
             // 没有选区位置时不冒险展示旧选区，拖动窗口和文件不应唤起文字工具。
             if (selection.Bounds is not { } bounds || !SelectionToolbarLogic.IsNear(bounds, x, y, scale)) return;
             var content = ContentClassifier.Classify(selection.Text);
-            var ringItems = RingItems.For(RingItems.Build(settings().SlotsFor(selection.Process), settings().IsEnabled), content);
+            var ringItems = RingItems.For(RingItems.Build(settings().SlotsFor(selection.Process), settings().IsEnabled), content, settings().IsEnabled);
             var items = SelectionToolbarLogic.Items(ringItems, content);
             toolbarSelection = (selection, target, x, y);
             CloseCard(); CloseList(); CloseHistory();

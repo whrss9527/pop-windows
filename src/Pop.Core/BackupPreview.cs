@@ -27,9 +27,11 @@ public sealed record BackupPreview(IReadOnlyList<BackupSettingChange> Settings, 
             var oldSummary = summary(before); var newSummary = summary(after);
             changes.Add(new(title, oldSummary, oldSummary == newSummary ? newSummary + " · 内容有更新" : newSummary));
         }
+        Group("外观与常用功能", ["appearance", "learnUsage"], s =>
+            (s.Appearance switch { AppearanceMode.Dark => "深色", AppearanceMode.Light => "浅色", _ => "跟随系统" }) + " · 常用功能排序" + On(s.LearnUsage));
         Group("鼠标唤起", ["enabled", "holdMilliseconds", "triggerMode", "triggerModifier", "selectionToolbar", "triggerExcludedApps"],
             s => $"鼠标唤起{On(s.Enabled)} · {s.HoldMilliseconds} ms · 工具条{On(s.SelectionToolbar)} · 排除 {s.TriggerExcludedApps.Count} 个应用");
-        Group("圆盘布局", ["ringSlots", "appRings", "keepRingOpen"], s => $"默认 {s.RingSlots.Count} 格 · {s.AppRings.Count} 个独立布局 · 松开后{(s.KeepRingOpen ? "保持菜单" : "执行或关闭")}");
+        Group("圆盘布局", ["ringSlots", "appRings", "keepRingOpen", "ringAppearance", "appRingAppearances"], s => $"默认 {s.RingSlots.Count} 格 · 按钮 {s.RingAppearance.Scale:0%} · {s.AppRings.Count} 个独立布局 · 松开后{(s.KeepRingOpen ? "保持菜单" : "执行或关闭")}");
         Group("直达规则", ["directResults", "directKinds", "rules"], s => $"直接出结果{On(s.DirectResults)} · {s.EffectiveRules.Count} 条规则");
         Group("功能快捷键", ["actionShortcuts"], s => $"{s.ActionShortcuts.Count} 项自定义绑定或停用");
         Group("功能开关", ["disabledActions"], s => $"停用 {s.DisabledActions.Count} 项功能");
