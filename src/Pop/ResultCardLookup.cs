@@ -19,54 +19,87 @@ internal sealed partial class ResultCard
         LookupRequested?.Invoke(next, anchor.X, anchor.Y);
     }
 
-    private WrapPanel LookupControls(LookupPage page, Theme theme)
+    private volatile LookupPage? scrollableLookup;
+    public LookupPage? ScrollableLookup => scrollableLookup is { } value && ReferenceEquals(ActiveLookup, value) ? value : null;
+
+    public void ScrollLookup(LookupPage page, bool forward)
     {
-        var controls = new WrapPanel { Margin = new Thickness(0, 6, 0, 0) };
-        void Add(string title, LookupCommand command, string hint, bool selected = false)
+        if (!ReferenceEquals(ScrollableLookup, page) || cardScroller is null) return;
+        if (forward) cardScroller.PageDown();
+        else cardScroller.PageUp();
+    }
+
+    private StackPanel LookupControls(LookupPage page, Theme theme)
+    {
+        var panel = new StackPanel { Margin = new Thickness(0, 8, 0, 0) };
+        var modes = new WrapPanel();
+        var parts = new WrapPanel { Margin = new Thickness(0, 3, 0, 0) };
+        void Add(string title, LookupCommand command, string hint, string shortcut, bool selected = false, int? number = null)
         {
             var button = Subtle(ActionButton(title, WpfUi.ControlAppearance.Transparent, theme), theme);
-            button.MinWidth = 32; button.MaxWidth = 180; button.Height = 27;
-            button.Padding = new Thickness(9, 0, 9, 0);
-            button.Margin = new Thickness(0, 0, 4, 4);
-            button.ToolTip = hint;
+            button.MinWidth = number.HasValue ? 40 : 56;
+            button.MaxWidth = number.HasValue ? 112 : 138;
+            button.Height = number.HasValue ? 26 : 29;
+            button.Padding = new Thickness(number.HasValue ? 6 : 10, 0, number.HasValue ? 8 : 10, 0);
+            button.Margin = new Thickness(0, 0, 5, 4);
+            button.ToolTip = shortcut.Length > 0 ? $"{hint}（{shortcut}）" : hint;
             button.FontSize = Theme.Caption;
-            button.Foreground = theme.Brush(selected ? theme.Accent : theme.SecondaryText);
+            button.FontWeight = selected ? FontWeights.SemiBold : FontWeights.Normal;
+            button.Foreground = theme.Brush(selected ? theme.Accent : theme.Text);
             button.BorderThickness = new Thickness(1);
-            button.BorderBrush = theme.Brush(selected ? theme.AccentSoft : theme.Divider);
-            if (selected)
+            button.BorderBrush = theme.Brush(selected ? theme.Accent : theme.Divider);
+            button.Background = theme.Brush(selected ? theme.AccentSoft : theme.Field);
+            if (number is { } key)
             {
-                button.Background = theme.Brush(theme.AccentSoft);
-                button.FontWeight = FontWeights.SemiBold;
+                var label = new DockPanel();
+                var badge = new TextBlock
+                {
+                    Text = key.ToString(), FontFamily = Theme.MonoFont, FontSize = 11,
+                    Foreground = theme.Brush(theme.Accent), Margin = new Thickness(0, 0, 6, 0),
+                    VerticalAlignment = VerticalAlignment.Center,
+                };
+                label.Children.Add(badge);
+                label.Children.Add(new TextBlock { Text = title, TextTrimming = TextTrimming.CharacterEllipsis,
+                    VerticalAlignment = VerticalAlignment.Center, MaxWidth = 76 });
+                button.Content = label;
             }
             AutomationProperties.SetAutomationId(button, "lookup-" + command);
-            AutomationProperties.SetName(button, (selected ? "当前选择 " : "") + hint);
+            AutomationProperties.SetName(button, hint);
+            AutomationProperties.SetAcceleratorKey(button, shortcut);
+            AutomationProperties.SetItemStatus(button, selected ? "已选中" : "");
             button.Click += (_, _) => { if (!selected) ChangeLookup(page, command); };
-            controls.Children.Add(button);
+            (number.HasValue ? parts : modes).Children.Add(button);
         }
         if (page.ShowDictionary && page.AllowTranslation)
         {
-            Add("翻译", LookupCommand.Translate, "翻译选区（Ctrl+D 切换）", !page.Dictionary);
-            Add("词典", LookupCommand.Dictionary, "离线查词（Ctrl+D 切换）", page.Dictionary && page.Part is null);
+            Add("翻译", LookupCommand.Translate, "翻译选区", "Ctrl+D", !page.Dictionary);
+            Add("词典", LookupCommand.Dictionary, "离线查词", "Ctrl+D", page.Dictionary && page.Part is null);
         }
-        else if (page.Part is not null) Add("整词", LookupCommand.Dictionary, "查看完整词条");
+        else if (page.Part is not null) Add("整词", LookupCommand.Dictionary, "查看完整词条", "");
         if (page.CanExpand)
             Add(page.Expanded ? "原文翻译" : page.Selection!.CanSelectPart ? "拆词翻译" : "合并断词",
-                page.Expanded ? LookupCommand.Original : LookupCommand.Alternative, "切换翻译拼写（Ctrl+I）");
-        if (page.Failed) Add("重试", LookupCommand.Retry, "重新翻译");
+                page.Expanded ? LookupCommand.Original : LookupCommand.Alternative, "切换翻译拼写", "Ctrl+I");
+        if (page.Failed) Add("重试", LookupCommand.Retry, "重新翻译", "");
         if (page.ShowParts)
             for (var i = 0; i < page.Selection!.Parts.Length; i++)
             {
                 var part = page.Selection.Parts[i];
-                Add($"{i + 1}  {ResultPreview.Text(part, 16)}", LookupCommand.Part1 + i, $"查 {part}（Ctrl+{i + 1}）",
-                    page.Dictionary && page.Part == i);
+                Add(part, LookupCommand.Part1 + i, $"查 {part}", $"Ctrl+{i + 1}", page.Dictionary && page.Part == i, i + 1);
             }
-        return controls;
+        if (modes.Children.Count > 0) panel.Children.Add(modes);
+        if (parts.Children.Count > 0) panel.Children.Add(parts);
+        if (panel.Children.Count > 0)
+            panel.Children.Add(new Border { Height = 1, Margin = new Thickness(0, 6, 4, 0), Background = theme.Brush(theme.Divider) });
+        return panel;
     }
 
     private static void AddDefinitions(StackPanel body, DictionaryEntry[] entries, Theme theme)
     {
-        foreach (var entry in entries)
+        for (var i = 0; i < entries.Length; i++)
         {
+            var entry = entries[i];
+            if (i > 0)
+                body.Children.Add(new Border { Height = 1, Margin = new Thickness(0, 12, 6, 0), Background = theme.Brush(theme.Divider) });
             var heading = new WrapPanel { Margin = new Thickness(0, 12, 0, 2) };
             heading.Children.Add(new TextBlock { Text = entry.Word, FontWeight = FontWeights.SemiBold,
                 FontSize = Theme.Subtitle, Foreground = theme.Brush(theme.Text), TextWrapping = TextWrapping.Wrap });

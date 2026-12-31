@@ -242,9 +242,9 @@ internal sealed class RingWindow : OverlayWindow
             icon.HorizontalAlignment = HorizontalAlignment.Center;
             var title = new TextBlock
             {
-                FontFamily = Theme.TextFont, FontSize = Math.Max(10, Theme.Caption * fontScale), FontWeight = FontWeights.Medium,
+                FontFamily = Theme.TextFont, FontWeight = FontWeights.Medium,
                 Margin = new Thickness(0, 3 * fontScale, 0, 0), HorizontalAlignment = HorizontalAlignment.Center,
-                TextTrimming = TextTrimming.CharacterEllipsis, MaxWidth = box.Width * (circle ? 0.74 : 0.9),
+                TextTrimming = TextTrimming.CharacterEllipsis, MaxWidth = box.Width * (circle ? 0.75 : 0.94),
             };
             var panel = new StackPanel { VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Center };
             panel.Children.Add(icon);
@@ -262,12 +262,17 @@ internal sealed class RingWindow : OverlayWindow
 
     private void RefreshLabels()
     {
+        var caption = Theme.Caption * Math.Clamp(Layout.ButtonHeight / 60, 0.8, 1.5);
         for (var i = 0; i < labels.Count; i++)
         {
             var label = labels[i];
             var action = items[i];
             label.Icon.Symbol = Icons.Parse(Overflow(i) ? "MoreHorizontal24" : action.Glyph);
             label.Title.Text = Overflow(i) ? "更多" : appearance.Title(action);
+            // 给「全部功能」「剪贴板历史」等常用名称留足全角字宽，长名称仍在圆心展示。
+            var size = (label.Title.MaxWidth - 0.5) / Math.Clamp(label.Title.Text.Length, 1, 5);
+            label.Title.FontSize = Math.Max(10, Math.Min(caption, size));
+            AutomationProperties.SetAcceleratorKey(label.Title, Overflow(i) || !IsAvailable(i) ? "" : RingNavigation.KeyLabel(i));
             Paint(i);
         }
         UpdateHub();

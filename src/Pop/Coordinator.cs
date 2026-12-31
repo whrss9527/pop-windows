@@ -444,12 +444,15 @@ internal sealed partial class Coordinator : IDisposable
             dispatcher.BeginInvoke(() => card.ChangeLookup(lookup, command));
             return true;
         }
-        if (cardOpen && card.IsReading && vk is 0x21 or 0x22
+        if (cardOpen && (card.IsReading || card.ScrollableLookup is not null) && vk is 0x21 or 0x22
             && (Native.GetAsyncKeyState(0x11) & 0x8000) == 0 && (Native.GetAsyncKeyState(0x10) & 0x8000) == 0
             && (Native.GetAsyncKeyState(0x12) & 0x8000) == 0 && (Native.GetAsyncKeyState(0x5B) & 0x8000) == 0
             && (Native.GetAsyncKeyState(0x5C) & 0x8000) == 0)
         {
-            dispatcher.BeginInvoke(() => card.MoveReadingPage(vk == 0x21 ? -1 : 1));
+            if (card.ScrollableLookup is { } page)
+                dispatcher.BeginInvoke(() => card.ScrollLookup(page, vk == 0x22));
+            else if (card.IsReading)
+                dispatcher.BeginInvoke(() => card.MoveReadingPage(vk == 0x21 ? -1 : 1));
             return true;
         }
         if ((cardOpen || pluginPending) && vk == VK_ESCAPE)

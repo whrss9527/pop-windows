@@ -33,7 +33,8 @@ internal sealed class ActionListWindow : SearchOverlay<PopAction>
     }
 
     protected override double PanelWidth => 380;
-    protected override double ListHeight => 10 * 38;
+    // 「更多」最多十二项，空间足够时一次展示全部格号；小屏仍由 SearchOverlay 限高。
+    protected override double ListHeight => (originalRing?.Count ?? 10) * 38;
     protected override string Placeholder => originalRing is null ? "搜索：拼音 / 英文 · Ctrl+V 粘贴中文" : "搜索圆盘功能，或按对应键直接执行";
 
     protected override FrameworkElement? FilterControls()
@@ -137,6 +138,9 @@ internal sealed class ActionListWindow : SearchOverlay<PopAction>
             if (isEnabled && SearchText.Length == 0)
             {
                 var key = Keycap(RingNavigation.KeyLabel(slot), theme);
+                key.Width = 24;
+                key.HorizontalAlignment = HorizontalAlignment.Right;
+                if (key.Child is TextBlock caption) caption.TextAlignment = TextAlignment.Center;
                 key.Margin = new Thickness(8, 0, 0, 0);
                 DockPanel.SetDock(key, Dock.Right);
                 line.Children.Add(key);
@@ -154,12 +158,13 @@ internal sealed class ActionListWindow : SearchOverlay<PopAction>
         icon.VerticalAlignment = VerticalAlignment.Center;
         DockPanel.SetDock(icon, Dock.Left);
         line.Children.Add(icon);
+        var name = DisplayName(action);
         var title = new TextBlock
         {
-            Text = DisplayName(action),
+            Text = name,
             MaxWidth = 130,
             TextTrimming = TextTrimming.CharacterEllipsis,
-            ToolTip = DisplayName(action),
+            ToolTip = name,
             FontSize = Theme.Body,
             FontWeight = selected ? FontWeights.Medium : FontWeights.Normal,
             Foreground = theme.Brush(theme.Text),
@@ -180,11 +185,13 @@ internal sealed class ActionListWindow : SearchOverlay<PopAction>
         var button = new Button
         {
             Content = line, Template = RowTemplate, Padding = new Thickness(0), BorderThickness = new Thickness(0),
-            HorizontalContentAlignment = HorizontalAlignment.Stretch, IsEnabled = isEnabled,
+            // 覆盖按钮主题的左对齐，让短描述行的键帽也靠右、整行都能点击。
+            HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Stretch,
+            IsEnabled = isEnabled,
             Focusable = false, IsTabStop = false, FontFamily = Theme.TextFont,
         };
         AutomationProperties.SetAutomationId(button, "action-row-" + action.Id);
-        AutomationProperties.SetName(button, DisplayName(action));
+        AutomationProperties.SetName(button, name);
         AutomationProperties.SetHelpText(button, detail);
         AutomationProperties.SetItemStatus(button, selected ? "已选中" : "");
         if (isEnabled && SearchText.Length == 0 && slots.TryGetValue(action.Id, out var keySlot))

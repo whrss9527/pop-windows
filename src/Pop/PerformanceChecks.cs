@@ -17,6 +17,16 @@ internal static class PerformanceChecks
     {
         VerifySnapshot();
         var lines = new List<string> { "screen-snapshot=ok" };
+        var theme = Theme.Current();
+        var brush = theme.Brush(theme.Text);
+        if (!brush.IsFrozen || !ReferenceEquals(brush, theme.Brush(theme.Text)))
+            throw new InvalidOperationException("重复颜色没有复用已冻结的画刷");
+        for (int i = 0; i < 128; i++)
+        {
+            var color = Color.FromRgb(64, (byte)i, 128);
+            if (theme.Brush(color).Color != color) throw new InvalidOperationException("画刷复用时颜色发生变化");
+        }
+        lines.Add("shared-brush=ok");
         foreach (var (width, height) in new[] { (1920, 1080), (3840, 2160) })
         {
             using var bitmap = new Drawing.Bitmap(width, height, Drawing.Imaging.PixelFormat.Format32bppArgb);
