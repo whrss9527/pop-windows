@@ -196,7 +196,7 @@ internal static class PerformanceChecks
             probe.OpenAt(x, y); probe.Paste("missing");
             probe.Move(1); probe.Jump(0x23); probe.Jump(0x22); probe.ChooseNth(0);
             if (probe.SelectedId is not null || probe.ChosenId != "probe-10") throw new InvalidOperationException("空列表选择错误");
-            probe.ClearSearch();
+            probe.ClickClear();
             if (probe.SelectedId != "probe-0") throw new InvalidOperationException("清空搜索后没有重置选中项");
             var panel = ((Grid)probe.Content).Children[0];
             probe.Jump(0x22);
@@ -258,6 +258,24 @@ internal static class PerformanceChecks
         }
         public NavigationProbe() : base("Pop 列表性能检查") { }
         public void OpenAt(int x, int y) => Open(x, y);
+        public void ClickClear()
+        {
+            UpdateLayout();
+            static Button? FindClear(DependencyObject parent)
+            {
+                if (parent is Button button && System.Windows.Automation.AutomationProperties.GetAutomationId(button) == "clear-search")
+                    return button;
+                for (var i = 0; i < VisualTreeHelper.GetChildrenCount(parent); i++)
+                    if (FindClear(VisualTreeHelper.GetChild(parent, i)) is { } child) return child;
+                return null;
+            }
+            var button = FindClear(this);
+            if (button?.Content is not Border { Child: FrameworkElement { IsVisible: true, ActualWidth: >= 10, ActualHeight: >= 10 } icon }
+                || !icon.IsDescendantOf(button))
+                throw new InvalidOperationException("搜索框没有显示清空图标");
+            button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            if (button.Visibility != Visibility.Collapsed) throw new InvalidOperationException("搜索词清空后仍显示清空按钮");
+        }
         protected override double PanelWidth => 380;
         protected override double ListHeight => 380;
         protected override string Placeholder => "性能检查";

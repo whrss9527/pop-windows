@@ -20,8 +20,9 @@ internal abstract class SearchOverlay<T> : OverlayWindow where T : class
     private readonly TextBlock positionLabel = new();
     private readonly Button clear = new()
     {
+        Template = new ControlTemplate(typeof(Button)) { VisualTree = new FrameworkElementFactory(typeof(ContentPresenter)) },
         Width = 24, Height = 24, Focusable = false, Cursor = System.Windows.Input.Cursors.Hand,
-        Background = Brushes.Transparent, BorderThickness = new Thickness(0),
+        Background = Brushes.Transparent, BorderThickness = new Thickness(0), Padding = new Thickness(0),
         Margin = new Thickness(4, 0, -6, 0), ToolTip = "清空搜索",
     };
     private readonly StackPanel rows = new();
@@ -46,6 +47,7 @@ internal abstract class SearchOverlay<T> : OverlayWindow where T : class
         Content = root;
         scroller.Content = rows;
         System.Windows.Automation.AutomationProperties.SetName(clear, "清空搜索");
+        System.Windows.Automation.AutomationProperties.SetAutomationId(clear, "clear-search");
         clear.Click += (_, _) => ClearSearch();
         IsVisibleChanged += (_, _) =>
         {
@@ -182,7 +184,7 @@ internal abstract class SearchOverlay<T> : OverlayWindow where T : class
         Refresh(resetScroll: true);
     }
 
-    public void ClearSearch()
+    private void ClearSearch()
     {
         if (SearchText.Length == 0) return;
         SearchText = "";
@@ -270,7 +272,16 @@ internal abstract class SearchOverlay<T> : OverlayWindow where T : class
         DockPanel.SetDock(icon, Dock.Left);
         search.Children.Add(icon);
         if (clear.Parent is Panel oldClear) oldClear.Children.Remove(clear);
-        clear.Content = Icons.Make(WpfUi.SymbolRegular.Dismiss16, 13, theme.Brush(theme.SecondaryText));
+        // 用完整的 24 DIP 点击区域，避免系统按钮模板的默认内边距挤掉图标。
+        var clearFace = new Border
+        {
+            Width = 24, Height = 24, CornerRadius = new CornerRadius(12),
+            Background = Brushes.Transparent,
+            Child = Icons.Make(WpfUi.SymbolRegular.Dismiss16, 15, theme.Brush(theme.SecondaryText)),
+        };
+        clearFace.MouseEnter += (_, _) => clearFace.Background = theme.Brush(theme.Hover);
+        clearFace.MouseLeave += (_, _) => clearFace.Background = Brushes.Transparent;
+        clear.Content = clearFace;
         DockPanel.SetDock(clear, Dock.Right);
         search.Children.Add(clear);
         if (positionLabel.Parent is Panel oldPosition) oldPosition.Children.Remove(positionLabel);
