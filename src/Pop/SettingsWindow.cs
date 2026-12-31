@@ -8,9 +8,7 @@ using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
 using System.Windows.Media.Imaging;
-using Ellipse = System.Windows.Shapes.Ellipse;
-using Line = System.Windows.Shapes.Line;
-using Shape = System.Windows.Shapes.Shape;
+using System.Windows.Automation;
 using Pop.Core;
 using WpfUi = Wpf.Ui.Controls;
 using Symbol = Wpf.Ui.Controls.SymbolRegular;
@@ -313,14 +311,14 @@ internal sealed partial class SettingsWindow : WpfUi.FluentWindow
         var s = Settings;
         AddRingScope(page);
         var ring = CurrentRing(s);
-        page.Children.Add(Note("长按右键后往某一格的方向划、松开执行；数字键 1–9、0 直选前十格，方向键选择、回车执行，Esc 关闭。选中链接、邮箱或路径时，「搜索」会换成「打开」。"));
-
+        page.Children.Add(Note("按 1–9、0、-、= 直选第 1 到 12 格，靠边时格号不变。方向键跳过不可用的功能，回车执行，Esc 关闭。选中链接、邮箱或路径时，「搜索」会换成「打开」。"));
 
         var count = new ComboBox { MinWidth = 140 };
         for (var n = RingItems.MinSlots; n <= RingItems.MaxSlots; n++) count.Items.Add($"{n} 格");
-        count.SelectedIndex = ring.Count - RingItems.MinSlots;
+        count.SelectedIndex = Math.Max(-1, ring.Count - RingItems.MinSlots);
         count.SelectionChanged += (_, _) =>
         {
+            if (count.SelectedIndex < 0) return;
             var n = count.SelectedIndex + RingItems.MinSlots;
             Update(x =>
             {
@@ -337,18 +335,72 @@ internal sealed partial class SettingsWindow : WpfUi.FluentWindow
         };
         page.Children.Add(SearchTarget("ring", Card(Symbol.DataPie24, "格子数", "4 到 12 格。格子越少，每一格越大，越容易划中", count)));
 
-        page.Children.Add(Section("每一格的功能"));
+        if (s.LearnUsage && ring.Count < RingItems.MaxSlots &&
+            app.Usage.Suggestions(ring.Select(a => a.Id)).Where(s.IsEnabled).Select(Actions.Find).OfType<PopAction>().FirstOrDefault() is { } suggestion)
+        {
+            var options = new WrapPanel();
+            options.Children.Add(ActionButton("加到圆盘", Symbol.Add24, () =>
+            {
+                Update(x => SetCurrentRing(x, [.. ring.Select(a => a.Id), suggestion.Id]));
+                ShowPage(false);
+            }));
+            options.Children.Add(ActionButton("不再提示", null, () =>
+            {
+                app.Usage.Dismiss(suggestion.Id);
+                app.SaveUsage();
+                ShowPage(false);
+            }));
+            page.Children.Add(Card(Symbol.DataPie24, "常用「" + suggestion.Title + "」", "已从「全部功能」使用至少 5 次，可加到当前圆盘", options));
+        }
+        var scope = ringApplication;
+        var appearance = s.AppearanceFor(scope ?? "");
         var preview = new Canvas { Width = PreviewSize, Height = PreviewSize };
         int? highlighted = null;
-        void Draw() => DrawPreview(preview, CurrentRing(Settings), highlighted);
+        void Draw() => DrawPreview(preview, ring, appearance, highlighted);
+        void Customize(Action<RingAppearance> change)
+        {
+            Update(x =>
+            {
+                change(appearance);
+                if (scope is not null) x.AppRingAppearances[scope] = appearance;
+            });
+            Draw();
+        }
         Draw();
+        var shape = new ComboBox { MinWidth = 140, ItemsSource = new[] { "圆角矩形", "圆形", "方形" }, SelectedIndex = (int)appearance.Shape };
+        AutomationProperties.SetName(shape, "按钮形状");
+        shape.SelectionChanged += (_, _) =>
+        {
+            if (shape.SelectedIndex >= 0) Customize(a => a.Shape = (RingButtonShape)shape.SelectedIndex);
+        };
+        var size = new Slider
+        {
+            Minimum = 80, Maximum = 160, TickFrequency = 5, SmallChange = 5, LargeChange = 10,
+            IsSnapToTickEnabled = true, Width = 146, Value = appearance.Scale * 100,
+        };
+        AutomationProperties.SetName(size, "按钮大小（百分比）");
+        var percent = Label($"{size.Value:0}%", Theme.Caption, "TextFillColorSecondaryBrush");
+        percent.Width = 48;
+        percent.TextAlignment = TextAlignment.Right;
+        size.ValueChanged += (_, _) =>
+        {
+            percent.Text = $"{size.Value:0}%";
+            Customize(a => a.Scale = size.Value / 100);
+        };
+        page.Children.Add(SearchTarget("ring-style", Group(null,
+        [
+            Row(null, "按钮形状", "只修改当前圆盘的外观", shape),
+            Row(null, "按钮大小", "80% 到 160%", Horizontal(size, percent)),
+        ])));
+        page.Children.Add(Section("每一格的功能"));
+        page.Children.Add(Note("右侧可填写当前圆盘的显示名称。留空使用原名，调整顺序时名称跟随功能移动。"));
 
-        var choices = RingItems.Choices.Where(a => s.IsEnabled(a.Id)).ToList();
+        var choices = RingItems.Choices.Where(a => !Actions.CanDisable(a) || s.IsEnabled(a.Id)).ToList();
         var list = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
         for (var i = 0; i < ring.Count; i++)
         {
             var index = i;
-            var number = new TextBlock { Text = (i + 1).ToString(CultureInfo.InvariantCulture), FontSize = Theme.Caption, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+            var number = new TextBlock { Text = RingNavigation.KeyLabel(i), FontSize = Theme.Caption, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
             number.SetResourceReference(TextBlock.ForegroundProperty, "TextFillColorPrimaryBrush");
             var badge = new Border
             {
@@ -362,7 +414,8 @@ internal sealed partial class SettingsWindow : WpfUi.FluentWindow
             var direction = Label(Direction(RingGeometry.SectorAngle(i, ring.Count)), Theme.Body, "TextFillColorSecondaryBrush");
             direction.Width = 52;
             direction.VerticalAlignment = VerticalAlignment.Center;
-            var box = new ComboBox { MinWidth = 200, MaxDropDownHeight = 360 };
+            var box = new ComboBox { Width = 136, MaxDropDownHeight = 360 };
+            AutomationProperties.SetName(box, $"第 {i + 1} 格的功能");
             foreach (var action in choices) box.Items.Add(action.Title);
             box.SelectedIndex = choices.FindIndex(a => a.Id == ring[i].Id);
             box.SelectionChanged += (_, _) =>
@@ -380,7 +433,16 @@ internal sealed partial class SettingsWindow : WpfUi.FluentWindow
                 });
                 Dispatcher.BeginInvoke(() => ShowPage(animate: false));
             };
-            var row = Horizontal(badge, direction, box);
+            var actionId = ring[index].Id;
+            var alias = new TextBox
+            {
+                Text = appearance.Names.GetValueOrDefault(actionId, ""), MaxLength = RingAppearance.MaxNameLength,
+                Width = 104, Margin = new Thickness(8, 0, 0, 0), VerticalContentAlignment = VerticalAlignment.Center,
+                ToolTip = "自定义显示名称，留空使用原名",
+            };
+            AutomationProperties.SetName(alias, $"第 {i + 1} 格「{ring[i].Title}」的显示名称");
+            alias.TextChanged += (_, _) => Customize(a => a.SetName(actionId, alias.Text));
+            var row = Horizontal(badge, direction, box, alias);
             row.Margin = new Thickness(0, 4, 0, 4);
             row.Background = Brushes.Transparent;
             row.MouseEnter += (_, _) =>
@@ -403,98 +465,71 @@ internal sealed partial class SettingsWindow : WpfUi.FluentWindow
         layout.Children.Add(list);
         page.Children.Add(CardBorder(layout));
 
-        var reset = ActionButton("恢复默认", Symbol.ArrowReset24, () =>
+        var resets = new WrapPanel { Margin = new Thickness(0, 12, 0, 0) };
+        resets.Children.Add(ActionButton("恢复默认布局", Symbol.ArrowReset24, () =>
         {
             Update(x => SetCurrentRing(x, [.. RingItems.DefaultIds]));
             ShowPage(animate: false);
-        });
-        reset.Margin = new Thickness(0, 12, 0, 0);
-        reset.HorizontalAlignment = HorizontalAlignment.Left;
-        page.Children.Add(reset);
+        }));
+        resets.Children.Add(ActionButton("恢复按钮外观", null, () =>
+        {
+            Customize(a => { a.Shape = RingButtonShape.RoundedRectangle; a.Scale = 1; });
+            ShowPage(animate: false);
+        }));
+        resets.Children.Add(ActionButton("恢复原名", null, () =>
+        {
+            Customize(a => a.Names.Clear());
+            ShowPage(animate: false);
+        }));
+        foreach (FrameworkElement button in resets.Children) button.Margin = new Thickness(0, 0, 8, 6);
+        page.Children.Add(resets);
     }
 
     private const double PreviewSize = 232;
 
-    /// 圆盘的缩略图：和真的圆盘一样的排列，鼠标指着右边某一行时高亮对应的格子
-    private static void DrawPreview(Canvas canvas, IReadOnlyList<PopAction> ring, int? highlighted)
+    /// 使用真实按钮布局。大号圆盘按比例缩放到预览区，避免文字和按钮相互遮挡。
+    private static void DrawPreview(Canvas canvas, IReadOnlyList<PopAction> ring, RingAppearance appearance, int? highlighted)
     {
         canvas.Children.Clear();
-        const double c = PreviewSize / 2;
-        const double outer = PreviewSize / 2 - 1;
-        const double inner = 38;
-        var disc = new Ellipse { Width = outer * 2, Height = outer * 2, StrokeThickness = 1 };
-        disc.SetResourceReference(Shape.FillProperty, "CardBackgroundFillColorSecondaryBrush");
-        disc.SetResourceReference(Shape.StrokeProperty, "CardStrokeColorDefaultBrush");
-        Canvas.SetLeft(disc, c - outer);
-        Canvas.SetTop(disc, c - outer);
-        canvas.Children.Add(disc);
-
-        var n = ring.Count;
-        var half = 180.0 / n;
-        if (highlighted is { } h && h < n)
+        var layout = RingLayout.Full(ring.Count, appearance);
+        var ratio = (PreviewSize / 2 - 2) / (layout.Radius + layout.ButtonWidth / 2);
+        void Add(double x, double y, double width, double height, double radius, bool on, UIElement child)
         {
-            var angle = RingGeometry.SectorAngle(h, n);
-            var wedge = new System.Windows.Shapes.Path { Data = Wedge(c, inner + 3, outer - 3, angle - half + 1.5, angle + half - 1.5) };
-            wedge.SetResourceReference(Shape.FillProperty, "AccentFillColorDefaultBrush");
-            canvas.Children.Add(wedge);
+            var tile = new Border
+            {
+                Width = width * ratio, Height = height * ratio, CornerRadius = new CornerRadius(radius * ratio),
+                BorderThickness = new Thickness(1), Child = child,
+            };
+            tile.SetResourceReference(Border.BackgroundProperty, on ? "AccentFillColorDefaultBrush" : "CardBackgroundFillColorDefaultBrush");
+            tile.SetResourceReference(Border.BorderBrushProperty, "CardStrokeColorDefaultBrush");
+            Canvas.SetLeft(tile, PreviewSize / 2 + (x - width / 2) * ratio);
+            Canvas.SetTop(tile, PreviewSize / 2 + (y - height / 2) * ratio);
+            canvas.Children.Add(tile);
         }
-        for (var i = 0; i < n; i++)
+        var hub = RingLayout.HubRadius;
+        Add(0, 0, hub * 2, hub * 2, hub, false, Icons.AppIcon(38 * ratio));
+        for (var i = 0; i < ring.Count; i++)
         {
-            var edge = RingGeometry.SectorAngle(i, n) - half;
-            var from = Point(c, inner, edge);
-            var to = Point(c, outer, edge);
-            var line = new Line { X1 = from.X, Y1 = from.Y, X2 = to.X, Y2 = to.Y, StrokeThickness = 1 };
-            line.SetResourceReference(Shape.StrokeProperty, "DividerStrokeColorDefaultBrush");
-            canvas.Children.Add(line);
-        }
-        var center = new Ellipse { Width = inner * 2, Height = inner * 2, StrokeThickness = 1 };
-        center.SetResourceReference(Shape.FillProperty, "CardBackgroundFillColorDefaultBrush");
-        center.SetResourceReference(Shape.StrokeProperty, "CardStrokeColorDefaultBrush");
-        Canvas.SetLeft(center, c - inner);
-        Canvas.SetTop(center, c - inner);
-        canvas.Children.Add(center);
-        var logo = Icons.AppIcon(28);
-        Canvas.SetLeft(logo, c - 14);
-        Canvas.SetTop(logo, c - 14);
-        canvas.Children.Add(logo);
-
-        var labelRadius = (inner + outer) / 2 + 2;
-        for (var i = 0; i < n; i++)
-        {
-            var p = Point(c, labelRadius, RingGeometry.SectorAngle(i, n));
+            var (x, y) = layout.Center(i, ring.Count);
             var on = highlighted == i;
-            var icon = new WpfUi.SymbolIcon { Symbol = Icons.Parse(ring[i].Glyph), FontSize = 18, HorizontalAlignment = HorizontalAlignment.Center, Filled = on };
-            var text = new TextBlock { Text = ring[i].Title, FontSize = 11, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 2, 0, 0) };
+            var icon = new WpfUi.SymbolIcon
+            {
+                Symbol = Icons.Parse(ring[i].Glyph), FontSize = 17, HorizontalAlignment = HorizontalAlignment.Center, Filled = on,
+            };
+            var text = new TextBlock
+            {
+                Text = appearance.Title(ring[i]), FontSize = 11, TextTrimming = TextTrimming.CharacterEllipsis,
+                HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 2, 0, 0),
+            };
             var brush = on ? "TextOnAccentFillColorPrimaryBrush" : "TextFillColorPrimaryBrush";
             icon.SetResourceReference(ForegroundProperty, brush);
             text.SetResourceReference(TextBlock.ForegroundProperty, brush);
-            var label = new StackPanel { Width = 64 };
+            var label = new StackPanel { Width = appearance.Shape == RingButtonShape.Circle ? 46 : 54 };
             label.Children.Add(icon);
             label.Children.Add(text);
-            label.Measure(new Size(64, double.PositiveInfinity));
-            Canvas.SetLeft(label, p.X - 32);
-            Canvas.SetTop(label, p.Y - label.DesiredSize.Height / 2);
-            canvas.Children.Add(label);
+            var content = new Viewbox { Child = label, Margin = new Thickness(2) };
+            Add(x, y, layout.ButtonWidth, layout.ButtonHeight, layout.CornerRadius, on, content);
         }
-    }
-
-    /// 圆心在 (c, c)，从正上方顺时针转 degrees 度、离圆心 r 的点
-    private static Point Point(double c, double r, double degrees)
-    {
-        var t = degrees * Math.PI / 180;
-        return new Point(c + r * Math.Sin(t), c - r * Math.Cos(t));
-    }
-
-    private static Geometry Wedge(double c, double r0, double r1, double a0, double a1)
-    {
-        var large = a1 - a0 > 180;
-        var figure = new PathFigure { StartPoint = Point(c, r1, a0), IsClosed = true };
-        figure.Segments.Add(new ArcSegment(Point(c, r1, a1), new Size(r1, r1), 0, large, SweepDirection.Clockwise, true));
-        figure.Segments.Add(new LineSegment(Point(c, r0, a1), true));
-        figure.Segments.Add(new ArcSegment(Point(c, r0, a0), new Size(r0, r0), 0, large, SweepDirection.Counterclockwise, true));
-        var geometry = new PathGeometry([figure]);
-        geometry.Freeze();
-        return geometry;
     }
 
     private static string Direction(double degrees)
@@ -702,7 +737,7 @@ internal sealed partial class SettingsWindow : WpfUi.FluentWindow
     private void TranslatePage(StackPanel page)
     {
         var s = Settings;
-        page.Children.Add(Note("选中文字后在圆盘上选「翻译」，译文显示在卡片里，可以复制或者替换原文，不用离开当前的 App。"));
+        page.Children.Add(Note("「查词」在本机查询英汉释义。卡片内 Ctrl+D 切换翻译和词典，Ctrl+I 切换拆词翻译，Ctrl+1 至 Ctrl+6 分别查词。联网翻译可以复制或替换原文。"));
         page.Children.Add(Section("翻译服务"));
 
         var engines = new (TranslationEngine Engine, string Title)[]
@@ -953,6 +988,19 @@ internal sealed partial class SettingsWindow : WpfUi.FluentWindow
         page.Children.Add(SearchTarget("privacy", CardBorder(privacy)));
 
         page.Children.Add(Section("已保存"));
+        var (directory, error, damagedCopyName) = app.ClipboardStorageInfo();
+        if (error is not null)
+        {
+            page.Children.Add(Card(Symbol.Warning24, "剪贴板历史打不开", error,
+                ActionButton("打开文件夹", Symbol.FolderOpen24, () => OpenFolder(directory))));
+            return;
+        }
+        if (damagedCopyName is not null)
+        {
+            page.Children.Add(Card(Symbol.Warning24, "已新建剪贴板历史",
+                $"原数据库损坏，已另存为「{damagedCopyName}」。原图片也已单独保留，清空当前历史不会删除这些备份。",
+                ActionButton("查看备份", Symbol.FolderOpen24, () => OpenFolder(directory))));
+        }
         var (count, bytes) = app.ClipboardStatistics();
         var clear = ActionButton("清空", Symbol.Delete24, async () =>
         {
@@ -994,6 +1042,7 @@ internal sealed partial class SettingsWindow : WpfUi.FluentWindow
         Grid.SetColumn(names, 1);
         hero.Children.Add(names);
         page.Children.Add(SearchTarget("update", CardBorder(hero)));
+        page.Children.Add(updateNotes!);
 
         page.Children.Add(Section("更新"));
         page.Children.Add(Card(Symbol.ArrowSync24, "自动检查更新", "有新版本时托盘图标右下角会出现一个小圆点，点一下就能更新",
@@ -1014,6 +1063,8 @@ internal sealed partial class SettingsWindow : WpfUi.FluentWindow
         page.Children.Add(Group(null,
         [
             Row(null, "Noto Sans CJK", "界面里的中文字体（常用字子集），SIL Open Font License 1.1", ActionButton("查看许可", null, ShowFontLicense), indent: 2),
+            Row(null, "ECDICT", "离线英汉常用词库，MIT 许可", ActionButton("查看许可", null, () =>
+                ShowLicense("ECDICT - MIT.txt", () => typeof(LocalDictionary).Assembly.GetManifestResourceStream("Pop.ECDICT-License")!)), indent: 2),
             Row(null, "WPF-UI 和 Fluent System Icons", "界面控件和图标，MIT 许可", null, indent: 2),
             Row(null, "Microsoft.Data.Sqlite 和 SQLitePCLRaw", "剪贴板历史的数据库，MIT 和 Apache 2.0 许可", null, indent: 2),
             Row(null, "Interop.UIAutomationClient", "读取其他 App 里选中的文字，MIT 许可", null, indent: 2),
@@ -1047,21 +1098,24 @@ internal sealed partial class SettingsWindow : WpfUi.FluentWindow
     }
 
     /// 字体的许可证随程序一起分发：写到本地文件夹里再用记事本打开
-    private static void ShowFontLicense()
+    private static void ShowFontLicense() => ShowLicense("Noto Sans CJK - OFL.txt",
+        () => Application.GetResourceStream(new Uri("pack://application:,,,/Assets/Fonts/LICENSE-OFL.txt")).Stream);
+
+    private static void ShowLicense(string name, Func<Stream> open)
     {
         try
         {
             var folder = Path.Combine(Paths.LocalData, "licenses");
             Directory.CreateDirectory(folder);
-            var path = Path.Combine(folder, "Noto Sans CJK - OFL.txt");
-            using (var source = Application.GetResourceStream(new Uri("pack://application:,,,/Assets/Fonts/LICENSE-OFL.txt")).Stream)
+            var path = Path.Combine(folder, name);
+            using (var source = open())
             using (var target = File.Create(path))
                 source.CopyTo(target);
             Process.Start(new ProcessStartInfo(path) { UseShellExecute = true });
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or System.ComponentModel.Win32Exception)
         {
-            Log.Error("打开字体许可失败", e);
+            Log.Error("打开许可失败", e);
         }
     }
 }

@@ -34,6 +34,144 @@ public sealed class ClipboardStoreTests : IDisposable
 
     private static readonly byte[] Png = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 1, 2, 3];
 
+    private static SqliteConnection AnotherConnection(ClipboardStore store)
+    {
+        var connection = new SqliteConnection(new SqliteConnectionStringBuilder
+        {
+            DataSource = store.DatabasePath,
+            Pooling = false,
+        }.ToString());
+        connection.Open();
+        return connection;
+    }
+
+    [Fact]
+    public void PreservesDamagedFilesAndImagesBeforeRestartingHistory()
+    {
+        var images = Directory.CreateDirectory(Path.Combine(_directory, "Images"));
+        var database = Path.Combine(_directory, "history.sqlite");
+        var invalid = Encoding.UTF8.GetBytes("损坏的历史" + new string('x', 4096));
+        File.WriteAllBytes(database, invalid);
+        File.WriteAllBytes(database + "-wal", [1, 2, 3]);
+        File.WriteAllBytes(database + "-shm", [4, 5, 6]);
+        File.WriteAllBytes(Path.Combine(images.FullName, "old.png"), Png);
+        var store = Open();
+        Assert.True(store.IsAvailable, store.OpenError);
+        var name = Assert.IsType<string>(store.DamagedCopyName);
+        Assert.StartsWith("history-损坏-", name, StringComparison.Ordinal);
+        var saved = Path.Combine(_directory, name);
+        Assert.Equal(invalid, File.ReadAllBytes(saved));
+        Assert.Equal(new byte[] { 1, 2, 3 }, File.ReadAllBytes(saved + "-wal"));
+        Assert.Equal(new byte[] { 4, 5, 6 }, File.ReadAllBytes(saved + "-shm"));
+        var oldImage = Path.Combine(_directory, "Images" + Path.GetFileNameWithoutExtension(name)["history".Length..], "old.png");
+        store.Clear(false);
+        Assert.Equal(Png, File.ReadAllBytes(oldImage));
+        Assert.Empty(Directory.GetFiles(images.FullName));
+        store.Add(Text("新的历史"), Start);
+        store.Dispose();
+
+        var reopened = Open();
+        Assert.Equal("新的历史", Assert.Single(reopened.Items()).Text);
+        Assert.Equal(name, reopened.DamagedCopyName);
+        File.Delete(saved);
+        Assert.Null(reopened.DamagedCopyName);
+    }
+
+    [Fact]
+    public void BusyDatabaseIsNotMovedOrCleaned()
+    {
+        var store = Open();
+        var id = store.Add(ClipboardCapture.Image(Png), Start)!.Value;
+        var path = store.ImagePath(store.Item(id)!)!;
+        using var connection = AnotherConnection(store);
+        using var transaction = connection.BeginTransaction();
+        var blocked = Open();
+        Assert.False(blocked.IsAvailable);
+        Assert.NotNull(blocked.OpenError);
+        Assert.Null(blocked.DamagedCopyName);
+        blocked.Clear(false);
+        transaction.Rollback();
+        Assert.Equal(Png, File.ReadAllBytes(path));
+        Assert.Equal(id, Assert.Single(Open().Items()).Id);
+    }
+
+    [Theory]
+    [InlineData("delete")]
+    [InlineData("clear")]
+    [InlineData("cleanup")]
+    public void DeletedTextIsErasedFromDatabaseAndWal(string action)
+    {
+        var store = Open();
+        var secret = "pop-history-" + Guid.NewGuid().ToString("N");
+        var id = store.Add(Text(secret + new string('a', 8192) + secret), Start)!.Value;
+        var keep = store.Add(Text("保留"), Start)!.Value;
+        store.SetPinned(true, keep);
+        // 先把原文写回主库，确保同时覆盖 WAL 和主库空闲页两种残留。
+        store.Dispose();
+        Assert.True(File.ReadAllBytes(store.DatabasePath).AsSpan().IndexOf(Encoding.UTF8.GetBytes(secret)) >= 0);
+        store = Open();
+        switch (action)
+        {
+            case "delete": store.Delete(id); break;
+            case "clear": store.Clear(true); break;
+            case "cleanup": Assert.Equal(1, store.Cleanup(1, 100, Start.AddDays(2))); break;
+        }
+        Assert.Equal(keep, Assert.Single(store.Items()).Id);
+        foreach (var file in new[] { store.DatabasePath, store.DatabasePath + "-wal" }.Where(File.Exists))
+        {
+            using var stream = File.Open(file, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+            var bytes = new byte[stream.Length];
+            stream.ReadExactly(bytes);
+            Assert.Equal(-1, bytes.AsSpan().IndexOf(Encoding.UTF8.GetBytes(secret)));
+        }
+    }
+
+    [Fact]
+    public void CleanupRollsBackSkippedDeletesAndNeverTreatsReadErrorsAsAnEmptyDatabase()
+    {
+        var store = Open();
+        var id = store.Add(ClipboardCapture.Image(Png), Start)!.Value;
+        var file = store.ImagePath(store.Item(id)!)!;
+        store.Add(Text("保留"), Start);
+        using var connection = AnotherConnection(store);
+        using var command = connection.CreateCommand();
+        command.CommandText = "CREATE TRIGGER keep_text BEFORE DELETE ON items WHEN OLD.kind = 'text' BEGIN SELECT RAISE(IGNORE); END";
+        command.ExecuteNonQuery();
+        Assert.Equal(0, store.Cleanup(1, 0, Start.AddDays(10)));
+        Assert.Equal(2, store.Statistics().Count);
+        Assert.Equal(Png, File.ReadAllBytes(file));
+        command.CommandText = "ALTER TABLE items RENAME TO unavailable";
+        command.ExecuteNonQuery();
+        store.Clear(false);
+        Assert.Equal(Png, File.ReadAllBytes(file));
+    }
+
+    [Fact]
+    public void PreservesEmbeddedZerosInTextAndOcrAfterReopen()
+    {
+        string[] values = ["", "\0", "\0leading", "trailing\0", "same\0one", "same\0TWO", "中文🙂e\u0301\0尾"];
+        var store = Open();
+        var ids = values.Select(value => store.Add(Text(value), Start)!.Value).ToArray();
+        var image = store.Add(ClipboardCapture.Image(Png), Start)!.Value;
+        const string recognized = "\0识别🙂\0结果\0";
+        store.SetRecognizedText(recognized, image);
+        store.Dispose();
+
+        var reopened = Open();
+        foreach (var (id, value) in ids.Zip(values))
+        {
+            var item = reopened.Item(id)!;
+            Assert.Equal(value, item.Text);
+            Assert.Equal(Encoding.UTF8.GetByteCount(value), item.ByteSize);
+            Assert.Equal(id, reopened.Add(Text(value), Start));
+        }
+        Assert.Equal(recognized, reopened.Item(image)!.RecognizedText);
+        Assert.Empty(reopened.ImagesWithoutRecognizedText(10));
+        Assert.Equal(ids[5], Assert.Single(reopened.Items("two")).Id);
+        Assert.Equal(ids[4], Assert.Single(reopened.Items("same\0one")).Id);
+        Assert.Equal(image, Assert.Single(reopened.Items("结果")).Id);
+    }
+
     [Fact]
     public void FiltersSearchAndPinnedTogetherWithoutLeakingOtherKinds()
     {

@@ -41,6 +41,7 @@ internal sealed class Updater : IDisposable
     /// 测试时可以用 POP_UPDATE_FEED 指向本机的假发布
     public static string Feed => Environment.GetEnvironmentVariable("POP_UPDATE_FEED") is { Length: > 0 } feed ? feed : UpdateClient.DefaultFeed;
 
+    public IReadOnlyList<ReleaseInfo> Updates { get; private set; } = [];
     public ReleaseInfo? Available { get; private set; }
 
     /// 检查结果变了（发现新版本、开始下载、失败）
@@ -77,7 +78,8 @@ internal sealed class Updater : IDisposable
         Changed?.Invoke();
         try
         {
-            Available = await client.CheckAsync(Feed, CurrentVersion, settings().IncludePrerelease, CancellationToken.None);
+            Updates = await client.UpdatesAsync(Feed, CurrentVersion, settings().IncludePrerelease, CancellationToken.None);
+            Available = Updates.FirstOrDefault();
             Status = Available is null ? null : $"发现新版本 {Available.Version}";
             Log.Info(Available is null ? $"检查更新：{CurrentVersion} 已是最新" : $"检查更新：发现 {Available.Version}");
             return Available;

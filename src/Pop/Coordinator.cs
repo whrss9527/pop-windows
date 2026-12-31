@@ -22,13 +22,15 @@ internal sealed partial class Coordinator : IDisposable
     private readonly ResultCard card = new();
     private readonly DeferredCard deferredCard;
     private readonly ActionListWindow actionList = new();
+    public ActionUsage? Usage { get; set; }
+    public event Action? UsageChanged;
     private readonly ClipboardHistoryWindow historyWindow = new();
     private readonly ClipboardHistory history;
     private readonly RegionSelector selector = new();
     private readonly ColorPicker colorPicker = new();
     private bool screenToolBusy;
     private readonly Func<AppSettings> settings;
-    private Session? session;
+    private volatile Session? session;
 
     // 钩子线程读这几个值决定要不要扣下按键
     private volatile bool ringOpen;
@@ -52,7 +54,8 @@ internal sealed partial class Coordinator : IDisposable
         public bool ReleasedEarly { get; set; }
         public bool Finished { get; set; }
         public bool WaitingForClick { get; set; }
-        public int? KeyboardIndex { get; set; }
+        public ClassifiedContent? Content { get; set; }
+        public RingAppearance Appearance { get; set; } = new();
         public IReadOnlyList<PopAction> OriginalItems { get; set; } = [];
     }
 
@@ -107,6 +110,7 @@ internal sealed partial class Coordinator : IDisposable
         };
         card.CopyRequested += text => clipboard.SetText(text, temporary: false);
         card.LinkRequested += Open;
+        card.LookupRequested += async (page, x, y) => await ShowLookupAsync(page, x, y);
         card.ReplaceRequested += async text => await Replace(text);
         card.Dismissed += () =>
         {
@@ -115,10 +119,17 @@ internal sealed partial class Coordinator : IDisposable
         };
         actionList.Chosen += async action =>
         {
+            if (!listOpen || lastList is not { } last) return;
             listOpen = false;
-            if (lastList is not { } last) return;
+            lastList = null;
+            if (Actions.CanDisable(action) && !settings().IsEnabled(action.Id)) return;
+            if (action.Id == Actions.All.Id)
+            {
+                ShowList(last.Content, last.X, last.Y, true);
+                return;
+            }
             Log.Info($"执行 {action.Id}（全部功能）");
-            await Run(action, last.Content, last.X, last.Y);
+            await Run(action, last.Content, last.X, last.Y, fromList: !last.Overflow);
         };
     }
 
@@ -280,25 +291,26 @@ internal sealed partial class Coordinator : IDisposable
     {
         CancelPlugin();
         var watch = Stopwatch.StartNew();
-        s.Items = originalItems ?? (content is null ? RingFor(s) : RingItems.For(RingFor(s), content));
+        s.Content = content;
+        s.Items = originalItems ?? (content is null ? RingFor(s) : RingItems.For(RingFor(s), content, settings().IsEnabled));
         s.OriginalItems = s.Items;
         s.RingShown = true;
+        if (originalItems is null) s.Appearance = settings().AppearanceFor(s.Application).Copy();
         ringCount = s.Items.Count;
         ringOpen = true;
-        ring.ShowAt(s.X, s.Y, s.Items);
+        ring.ShowAt(s.X, s.Y, s.Items, s.Appearance);
         if (content is not null) ring.SetContent(content, s.OriginalItems);
         s.Items = ring.Items;
-        ringCount = s.Items.Count;
         LogIfSlow("弹出圆盘", watch);
     }
 
     private void UpdateRing(Session s, ClassifiedContent content)
     {
-        s.Items = RingItems.For(RingFor(s), content);
+        s.Content = content;
+        s.Items = RingItems.For(s.OriginalItems, content, settings().IsEnabled);
         s.OriginalItems = s.Items;
         ring.SetContent(content, s.Items);
         s.Items = ring.Items;
-        ringCount = s.Items.Count;
     }
 
     private async Task<Selection> ReadSelectionAsync()
@@ -320,7 +332,7 @@ internal sealed partial class Coordinator : IDisposable
     private void OnMoved(int x, int y)
     {
         if (session is not { Finished: false } s) return;
-        s.KeyboardIndex = null;
+        if (!s.RingShown) return;
         ring.Highlight(HitTest(s, x, y));
     }
 
@@ -332,7 +344,7 @@ internal sealed partial class Coordinator : IDisposable
             s.ReleasedEarly = true;
             return;
         }
-        var index = s.KeyboardIndex ?? HitTest(s, x, y);
+        var index = s.WaitingForClick ? null : ring.KeyboardSelection ?? HitTest(s, x, y);
         if (RingNavigation.KeepAfterRelease(s.WaitingForClick, settings().KeepRingOpen, index))
         {
             s.WaitingForClick = true;
@@ -343,7 +355,7 @@ internal sealed partial class Coordinator : IDisposable
     }
 
     private int? HitTest(Session s, int x, int y) =>
-        ring.Layout.HitTest(x - s.X, y - s.Y, s.Items.Count, RingWindow.DeadRadius * ring.Scale);
+        ring.Layout.HitTest((x - s.X) / ring.Scale, (y - s.Y) / ring.Scale, s.Items.Count, RingWindow.DeadRadius);
 
     /// 钩子线程上调用，只看状态、立刻返回，真正的事交给界面线程
     private bool FilterKey(int vk)
@@ -375,45 +387,62 @@ internal sealed partial class Coordinator : IDisposable
         if (snippetsOpen) return FilterSnippetKey(vk);
         if (listOpen) return FilterListKey(vk);
         if (historyOpen) return FilterHistoryKey(vk);
-        if (ringOpen)
+        if (ringOpen && session is { } currentRing)
         {
             static bool Down(int key) => (Native.GetAsyncKeyState(key) & 0x8000) != 0;
             if (Down(0x11) || Down(0x12) || Down(0x5B) || Down(0x5C))
             {
                 if (vk is 0x11 or 0x12 or 0x5B or 0x5C or 0xA2 or 0xA3 or 0xA4 or 0xA5) return false;
                 hook.DiscardCurrentPress();
-                dispatcher.BeginInvoke(async () => { if (session is { Finished: false } s) await Finish(s, null); });
+                dispatcher.BeginInvoke(async () => { if (session == currentRing) await Finish(currentRing, null); });
                 return false;
             }
             if (vk == VK_ESCAPE)
             {
                 hook.DiscardCurrentPress();
-                dispatcher.BeginInvoke(async () => { if (session is { Finished: false } s) await Finish(s, null); });
+                dispatcher.BeginInvoke(async () => { if (session == currentRing) await Finish(currentRing, null); });
                 return true;
             }
             if (vk is 0x25 or 0x26 or 0x27 or 0x28)
             {
                 dispatcher.BeginInvoke(() =>
                 {
-                    if (session is not { Finished: false } s) return;
-                    s.KeyboardIndex = RingNavigation.Move(s.KeyboardIndex ?? ring.Highlighted, vk is 0x25 or 0x26 ? -1 : 1, s.Items.Count);
-                    ring.Highlight(s.KeyboardIndex);
+                    if (session != currentRing || currentRing.Finished) return;
+                    ring.Highlight(RingNavigation.Move(ring.Highlighted, vk is 0x25 or 0x26 ? -1 : 1,
+                        currentRing.Items.Count, ring.IsAvailable), keyboard: true);
                 });
                 return true;
             }
             if (vk == VK_RETURN)
             {
                 hook.DiscardCurrentPress();
-                dispatcher.BeginInvoke(async () => { if (session is { Finished: false } s) await Finish(s, s.KeyboardIndex ?? ring.Highlighted); });
+                hook.SuppressRepeats(vk);
+                dispatcher.BeginInvoke(async () =>
+                {
+                    if (session == currentRing) await Finish(currentRing, ring.Highlighted);
+                });
                 return true;
             }
             if (RingNavigation.NumberIndex(vk, ringCount) is { } index)
             {
                 hook.DiscardCurrentPress();
-                dispatcher.BeginInvoke(async () => { if (session is { Finished: false } s) await Finish(s, index); });
+                hook.SuppressRepeats(vk);
+                dispatcher.BeginInvoke(async () =>
+                {
+                    if (session == currentRing) await Finish(currentRing, index, originalSlot: true);
+                });
                 return true;
             }
             return false;
+        }
+        if (cardOpen && card.ActiveLookup is { } lookup && lookup.ForKey(vk) is { } command
+            && (Native.GetAsyncKeyState(0x11) & 0x8000) != 0 && (Native.GetAsyncKeyState(0x10) & 0x8000) == 0
+            && (Native.GetAsyncKeyState(0x12) & 0x8000) == 0 && (Native.GetAsyncKeyState(0x5B) & 0x8000) == 0
+            && (Native.GetAsyncKeyState(0x5C) & 0x8000) == 0)
+        {
+            hook.SuppressRepeats(vk);
+            dispatcher.BeginInvoke(() => card.ChangeLookup(lookup, command));
+            return true;
         }
         if (cardOpen && card.IsReading && vk is 0x21 or 0x22
             && (Native.GetAsyncKeyState(0x11) & 0x8000) == 0 && (Native.GetAsyncKeyState(0x10) & 0x8000) == 0
@@ -444,52 +473,67 @@ internal sealed partial class Coordinator : IDisposable
     private bool FilterListKey(int vk)
     {
         const int VK_BACK = 0x08, VK_UP = 0x26, VK_DOWN = 0x28;
+        var list = lastList;
+        // 快速连按时，已排队的事件只属于接收这次按键的列表。
+        void Send(Action action) => dispatcher.BeginInvoke(() =>
+        {
+            if (listOpen && ReferenceEquals(lastList, list)) action();
+        });
         static bool Down(int key) => (Native.GetAsyncKeyState(key) & 0x8000) != 0;
         if (vk is 0x11 or 0xA2 or 0xA3) return false;
         if (Down(0x11) && !Down(0x12) && !Down(0x5B) && !Down(0x5C) && vk == 0x56)
-        { dispatcher.BeginInvoke(() => actionList.Paste(clipboard.GetText() ?? "")); return true; }
+        { Send(() => actionList.Paste(clipboard.GetText() ?? "")); return true; }
         if (Down(0x11) || Down(0x12) || Down(0x5B) || Down(0x5C))
         {
             var held = HeldModifiers();
-            dispatcher.BeginInvoke(() =>
+            Send(() =>
             {
                 Log.Info($"全部功能列表：按着 {held} 按了别的键，关闭");
                 CloseList();
             });
             return false;
         }
-        var typed = TypedChar(vk);
         switch (vk)
         {
             case VK_ESCAPE:
-                dispatcher.BeginInvoke(CloseList);
+                Send(CloseList);
                 return true;
             case VK_RETURN:
-                dispatcher.BeginInvoke(actionList.Choose);
+                hook.SuppressRepeats(vk);
+                Send(actionList.Choose);
                 return true;
             case VK_UP:
-                dispatcher.BeginInvoke(() => actionList.Move(-1));
+                Send(() => actionList.Move(-1));
                 return true;
             case VK_DOWN:
-                dispatcher.BeginInvoke(() => actionList.Move(1));
+                Send(() => actionList.Move(1));
                 return true;
             case VK_BACK:
-                dispatcher.BeginInvoke(() => { if (actionList.CanReturnToRing) ReturnToRing(); else actionList.Backspace(); });
+                Send(() => { if (actionList.CanReturnToRing) ReturnToRing(); else actionList.Backspace(); });
                 return true;
             case 0x25:
-                dispatcher.BeginInvoke(() => { if (actionList.CanReturnToRing) ReturnToRing(); });
+                Send(() => { if (actionList.CanReturnToRing) ReturnToRing(); });
                 return true;
         }
-        if (typed is { } c)
+        if (list is { Overflow: true } && RingNavigation.NumberIndex(vk, ringCount) is { } index)
         {
-            dispatcher.BeginInvoke(() => actionList.Type(c));
+            hook.SuppressRepeats(vk);
+            Send(() =>
+            {
+                if (actionList.CanReturnToRing) actionList.ChooseSlot(index);
+                else if (TypedChar(vk) is { } key) actionList.Type(key);
+            });
             return true;
         }
-        // Shift、Tab 之类的键不处理，也不交给原来的 App
+        if (TypedChar(vk) is { } c)
+        {
+            Send(() => actionList.Type(c));
+            return true;
+        }
         return vk is not (0x10 or 0xA0 or 0xA1 or 0x14);
     }
 
-    private async Task Finish(Session s, int? index)
+    private async Task Finish(Session s, int? index, bool originalSlot = false)
     {
         if (s.Finished) return;
         s.Finished = true;
@@ -501,14 +545,26 @@ internal sealed partial class Coordinator : IDisposable
             Log.Info("在圆心松开，关闭");
             return;
         }
-        var item = s.Items[i];
-        // 还没读完的话等它读完（通常只差几十毫秒）
+        var overflow = !originalSlot && ring.HasOverflow && i == s.Items.Count - 1;
+        // 未读完时先等待，格子顺序仍然使用唤起时的快照。
         var selection = await s.Selection;
+        if (disposed || session != s) return;
+        var content = s.Content ?? ContentClassifier.Classify(selection.Text);
+        if (s.Content is null) s.OriginalItems = RingItems.For(s.OriginalItems, content, settings().IsEnabled);
+        if (overflow)
+        {
+            ShowList(content, s.X, s.Y, fromRing: true, overflow: true);
+            return;
+        }
+        if (i < 0 || i >= s.OriginalItems.Count) return;
+        var item = s.OriginalItems[i];
+        if (Actions.CanDisable(item) && !settings().IsEnabled(item.Id)) return;
         Log.Info($"执行 {item.Id}");
-        await Execute(item, ContentClassifier.Classify(selection.Text), s.X, s.Y);
+        await Execute(item, content, s.X, s.Y);
     }
 
-    private (ClassifiedContent Content, int X, int Y)? lastList;
+    private sealed record ListContext(ClassifiedContent Content, int X, int Y, bool Overflow);
+    private volatile ListContext? lastList;
 
     private async Task Execute(PopAction action, ClassifiedContent content, int x, int y)
     {
@@ -521,21 +577,22 @@ internal sealed partial class Coordinator : IDisposable
         await Run(action, content, x, y);
     }
 
-    private void ShowList(ClassifiedContent content, int x, int y, bool fromRing = false)
+    private void ShowList(ClassifiedContent content, int x, int y, bool fromRing = false, bool overflow = false)
     {
         CloseSnippets();
-        lastList = (content, x, y);
+        lastList = new(content, x, y, overflow);
         CloseCard();
         listOpen = true;
+        actionList.Ranked = settings().LearnUsage ? Usage?.Ranked(content.Kinds, DateTimeOffset.UtcNow) ?? [] : [];
         actionList.ShowFor(content, x, y, settings().IsEnabled, fromRing,
-            fromRing && ring.Layout.IsArc ? session?.OriginalItems : null);
+            overflow ? session?.OriginalItems : null, appearance: overflow ? session?.Appearance : null);
     }
 
     private void ReturnToRing()
     {
-        if (lastList is not { } last || session is not { } previous) return;
+        if (!listOpen || lastList is not { } last || session is not { } previous) return;
         CloseList();
-        var s = new Session(previous.X, previous.Y, previous.Selection, previous.Application) { WaitingForClick = true };
+        var s = new Session(previous.X, previous.Y, previous.Selection, previous.Application) { WaitingForClick = true, Appearance = previous.Appearance };
         session = s;
         ShowRing(s, last.Content, previous.OriginalItems);
         ring.SetClickable(true);
@@ -818,10 +875,11 @@ internal sealed partial class Coordinator : IDisposable
     private void CloseList()
     {
         listOpen = false;
+        lastList = null;
         actionList.Dismiss();
     }
 
-    private async Task Run(PopAction action, ClassifiedContent content, int x, int y)
+    private async Task Run(PopAction action, ClassifiedContent content, int x, int y, bool fromList = false)
     {
         if (disposed) return;
         CancelPlugin();
@@ -832,7 +890,13 @@ internal sealed partial class Coordinator : IDisposable
         }
         try
         {
-            await Handle(action.Run(content), action, content, x, y);
+            var result = action.Run(content);
+            if (result is not null && Usage is not null && settings().LearnUsage && action.Id != Actions.All.Id)
+            {
+                Usage.Record(action.Id, content.Kinds, fromList, DateTimeOffset.UtcNow);
+                UsageChanged?.Invoke();
+            }
+            await Handle(result, action, content, x, y);
         }
         catch (Exception e)
         {
@@ -860,8 +924,8 @@ internal sealed partial class Coordinator : IDisposable
                 if (clipboard.SetText(copied, temporary: false)) ShowToast(x, y, "已复制");
                 else ShowCopyFailure(x, y, action.Title, copied);
                 break;
-            case ActionEffect.Translate when result.Text is { } source:
-                await TranslateAsync(source, x, y);
+            case ActionEffect.Translate or ActionEffect.Dictionary when result.Text is { } source:
+                await ShowLookupAsync(LookupPage.Start(source, settings(), result.Effect == ActionEffect.Dictionary), x, y);
                 break;
             case ActionEffect.Open when result.Text is { } target:
                 Open(target);
@@ -966,20 +1030,36 @@ internal sealed partial class Coordinator : IDisposable
     private readonly System.Net.Http.HttpClient http = new() { Timeout = TimeSpan.FromSeconds(15) };
     private Translator? translator;
 
-    /// 在卡片里翻译：先显示「正在翻译」，结果回来后原地换成译文
-    private async Task TranslateAsync(string text, int x, int y)
+    private async Task ShowLookupAsync(LookupPage page, int x, int y)
     {
         if (disposed) return;
         CancelPlugin();
         var s = settings();
+        if (page.Dictionary)
+        {
+            if (!s.IsEnabled("dictionary") || !page.ShowDictionary) return;
+            var loading = new CardContent("词典", [], Body: "正在查词…", Source: page.Source,
+                Icon: Actions.Dictionary.Glyph, Loading: true, Lookup: page);
+            await deferredCard.RunAsync(x, y, loading, token => Task.Run(() => page.Definitions(token), token));
+            return;
+        }
+        if (!s.IsEnabled("translate")) return;
+        var text = page.Input;
         var to = Languages.TargetFor(text, s.TranslateTarget);
         if (s.TranslationEngine == TranslationEngine.Browser)
         {
+            CloseCard();
             Open(Translator.BrowserUrl(text, to));
             return;
         }
+        if (page.Cached is { } cached && cached.To == to && cached.Provider == Translator.ProviderName(s.TranslationEngine))
+        {
+            deferredCard.Show(x, y, page.Translated(cached));
+            return;
+        }
         translator ??= new Translator(http);
-        await deferredCard.RunAsync(x, y, TranslationCards.Loading(text, to), async cancellation =>
+        CardContent Failure(string message) => TranslationCards.Failed(text, to, message) with { Lookup = page with { Failed = true } };
+        await deferredCard.RunAsync(x, y, TranslationCards.Loading(text, to) with { Lookup = page }, async cancellation =>
         {
             var watch = Stopwatch.StartNew();
             try
@@ -987,18 +1067,18 @@ internal sealed partial class Coordinator : IDisposable
                 var translated = await translator.TranslateAsync(text, to, s.TranslationEngine,
                     SecretStore.GetTranslationKey(s.TranslationEngine), s.AzureTranslatorRegion, cancellation);
                 Log.Info($"翻译完成：{translated.Provider}（{translated.Via}），{translated.From} → {translated.To}，{translated.Text.Length} 个字符，用时 {watch.ElapsedMilliseconds} ms{(LogSelection ? $"，译文「{Abbreviate(translated.Text)}」" : "")}");
-                return TranslationCards.Result(text, translated);
+                return page.Translated(translated);
             }
             catch (OperationCanceledException) when (cancellation.IsCancellationRequested) { throw; }
             catch (TranslationException e)
             {
                 Log.Info($"翻译失败：{e.Message}{(e.InnerException is { } inner ? $"（{inner.GetType().Name}: {inner.Message}）" : "")}");
-                return TranslationCards.Failed(text, to, e.Message);
+                return Failure(e.Message);
             }
             catch (TaskCanceledException)
             {
                 Log.Info("翻译失败：超时");
-                return TranslationCards.Failed(text, to, "翻译服务没有响应，请稍后再试");
+                return Failure("翻译服务没有响应，请稍后再试");
             }
         });
     }

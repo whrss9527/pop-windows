@@ -10,4 +10,8 @@
     <!-- 自定义插件的 JavaScript 解释器：纯托管代码，能限制运行时间，递归太深时抛出能接住的错误而不是让整个进程崩溃 -->
     <PackageReference Include="Jint" Version="4.16.4" />
   </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="Dictionary/English.dat" LogicalName="Pop.English" />
+    <EmbeddedResource Include="Dictionary/ECDICT-LICENSE.txt" LogicalName="Pop.ECDICT-License" />
+  </ItemGroup>
 </Project>

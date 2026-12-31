@@ -15,6 +15,7 @@ public sealed record CardLink(string Title, string Url);
 /// <param name="Links">底部的链接按钮</param>
 /// <param name="Icon">标题前的图标名（Fluent System Icons）</param>
 /// <param name="Loading">还在加载（翻译中），显示进度</param>
+/// <param name="Lookup">本次划词的切换状态，离开卡片即释放</param>
 public sealed record CardContent(
     string Title,
     IReadOnlyList<ResultLine> Lines,
@@ -26,10 +27,11 @@ public sealed record CardContent(
     string? Source = null,
     IReadOnlyList<CardLink>? Links = null,
     string? Icon = null,
-    bool Loading = false)
+    bool Loading = false,
+    LookupPage? Lookup = null)
 {
     /// 「复制」按钮复制的内容：有替换文字时复制它，否则第一行的值，否则整段文字
-    public string PrimaryText => Replacement ?? (Lines.Count > 0 ? Lines[0].Value : Body ?? "");
+    public string PrimaryText => Lookup is { Entries.Length: 0 } or { Failed: true } ? "" : Replacement ?? (Lines.Count > 0 ? Lines[0].Value : Body ?? "");
 
     public static CardContent Text(string title, string body) => new(title, [], body);
 }

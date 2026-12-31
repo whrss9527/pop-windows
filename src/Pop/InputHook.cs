@@ -68,6 +68,10 @@ internal sealed class InputHook : IDisposable
     /// 键盘按下。返回 true 表示把这个键扣下，不交给当前 App。在钩子线程上调用，必须立刻返回
     public Func<int, bool>? KeyFilter { get; set; }
 
+    // 仅在钩子线程调用。按住确认键跨越两个菜单时，不把重发的按下交给新菜单。
+    private readonly HashSet<int> heldConfirmations = [];
+    public void SuppressRepeats(int key) => heldConfirmations.Add(key);
+
     public InputHook()
     {
         mouseProc = MouseCallback;
@@ -274,9 +278,11 @@ internal sealed class InputHook : IDisposable
 
     private IntPtr KeyboardCallback(int nCode, IntPtr wParam, IntPtr lParam)
     {
-        if (nCode >= 0 && (int)wParam is WM_KEYUP or WM_SYSKEYUP && maskModifierRelease is { } modifier)
+        if (nCode >= 0 && (int)wParam is WM_KEYUP or WM_SYSKEYUP)
         {
             var info = Marshal.PtrToStructure<KBDLLHOOKSTRUCT>(lParam);
+            if (info.dwExtraInfo != InputInjector.Marker && heldConfirmations.Remove((int)info.vkCode)) return new IntPtr(1);
+            if (maskModifierRelease is not { } modifier) return CallNextHookEx(keyboardHook, nCode, wParam, lParam);
             var matches = modifier == TriggerModifier.Alt ? info.vkCode is 0x12 or 0xA4 or 0xA5 : info.vkCode is 0x5B or 0x5C;
             if (info.dwExtraInfo != InputInjector.Marker && matches)
             {
@@ -292,7 +298,7 @@ internal sealed class InputHook : IDisposable
                 Interlocked.Increment(ref activityVersion);
                 try
                 {
-                    var handled = filter((int)info.vkCode);
+                    var handled = heldConfirmations.Contains((int)info.vkCode) || filter((int)info.vkCode);
                     copyActivity.Key(handledByPop: handled);
                     if (handled) return new IntPtr(1);
                 }

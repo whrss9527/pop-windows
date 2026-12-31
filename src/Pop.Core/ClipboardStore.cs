@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
 using Microsoft.Data.Sqlite;
@@ -94,6 +95,7 @@ public sealed record ClipboardCapture(ClipboardKind Kind, string Text, byte[]? I
 public sealed class ClipboardStore : IDisposable
 {
     private const string Columns = "id, kind, text, image_name, source_app, created_at, used_at, pinned, byte_size, recognized_text";
+    private const string DamagedPrefix = "history-损坏-";
 
     private readonly object _gate = new();
     private SqliteConnection? _connection;
@@ -104,6 +106,23 @@ public sealed class ClipboardStore : IDisposable
 
     /// 打不开数据库时的原因；这时所有读写都不做事
     public string? OpenError { get; private set; }
+
+    /// 仍在本机的最近一份损坏数据库，用户移走后不再提示。
+    public string? DamagedCopyName
+    {
+        get
+        {
+            try
+            {
+                return System.IO.Directory.EnumerateFiles(Directory, DamagedPrefix + "*.sqlite")
+                    .Select(Path.GetFileName).Max(StringComparer.Ordinal);
+            }
+            catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+            {
+                return null;
+            }
+        }
+    }
 
     /// 默认位置：%LOCALAPPDATA%\Pop\Clipboard
     public static string DefaultDirectory =>
@@ -147,9 +166,8 @@ public sealed class ClipboardStore : IDisposable
             var existing = Scalar("SELECT id FROM items WHERE hash = $hash", ("$hash", hash));
             if (existing is long id)
             {
-                Run("UPDATE items SET used_at = $used, source_app = COALESCE($source, source_app) WHERE id = $id",
-                    ("$used", time), ("$source", capture.SourceApp), ("$id", id));
-                return id;
+                return Run("UPDATE items SET used_at = $used, source_app = COALESCE($source, source_app) WHERE id = $id",
+                    ("$used", time), ("$source", capture.SourceApp), ("$id", id)) ? id : null;
             }
 
             string? imageName = null;
@@ -160,22 +178,24 @@ public sealed class ClipboardStore : IDisposable
                     return null;
                 }
                 // 文件名取内容的哈希：同一张图只存一份
-                var name = hash["image:".Length..] + ".png";
-                if (!WriteAtomically(Path.Combine(ImagesDirectory, name), capture.ImagePng))
-                {
-                    return null;
-                }
-                imageName = name;
+                imageName = hash["image:".Length..] + ".png";
             }
 
             try
             {
+                // 图片在取得写锁后才写入，避免另一个连接把还没提交的图片当成孤立文件。
+                using var transaction = imageName is null ? null : _connection.BeginTransaction();
                 using var command = Command(
                     "INSERT INTO items (kind, text, image_name, hash, source_app, created_at, used_at, pinned, byte_size) " +
                     "VALUES ($kind, $text, $image, $hash, $source, $created, $used, 0, $size); SELECT last_insert_rowid();",
                     ("$kind", KindName(capture.Kind)), ("$text", capture.Text), ("$image", imageName), ("$hash", hash),
                     ("$source", capture.SourceApp), ("$created", time), ("$used", time), ("$size", capture.ByteSize));
-                return command.ExecuteScalar() is long inserted ? inserted : null;
+                command.Transaction = transaction;
+                if (command.ExecuteScalar() is not long inserted) return null;
+                if (imageName is not null && !WriteAtomically(Path.Combine(ImagesDirectory, imageName), capture.ImagePng!))
+                    return null;
+                transaction?.Commit();
+                return inserted;
             }
             catch (SqliteException)
             {
@@ -195,8 +215,9 @@ public sealed class ClipboardStore : IDisposable
             var conditions = new List<string>();
             if (keyword.Length > 0)
             {
-                conditions.Add("(text LIKE $pattern ESCAPE '\\' OR recognized_text LIKE $pattern ESCAPE '\\')");
-                parameters.Add(("$pattern", "%" + EscapeLike(keyword) + "%"));
+                // SQLite 的 LIKE 遇到零字符会截断。instr 按完整长度查找，% 和 _ 也只匹配它们自身。
+                conditions.Add("(instr(lower(text), lower($keyword)) > 0 OR instr(lower(recognized_text), lower($keyword)) > 0)");
+                parameters.Add(("$keyword", keyword));
             }
             if (kind is { } selectedKind)
             {
@@ -259,7 +280,7 @@ public sealed class ClipboardStore : IDisposable
     {
         lock (_gate)
         {
-            RemoveRows("SELECT id, image_name FROM items WHERE id = $id", ("$id", id));
+            RemoveRows("SELECT id, image_name FROM items WHERE id = $id", false, ("$id", id));
         }
     }
 
@@ -268,9 +289,7 @@ public sealed class ClipboardStore : IDisposable
     {
         lock (_gate)
         {
-            RemoveRows(keepPinned ? "SELECT id, image_name FROM items WHERE pinned = 0" : "SELECT id, image_name FROM items");
-            Run("PRAGMA wal_checkpoint(TRUNCATE)");
-            RemoveOrphanImages();
+            RemoveRows(keepPinned ? "SELECT id, image_name FROM items WHERE pinned = 0" : "SELECT id, image_name FROM items", true);
         }
     }
 
@@ -280,12 +299,10 @@ public sealed class ClipboardStore : IDisposable
         lock (_gate)
         {
             var cutoff = retentionDays > 0 ? ToSeconds(now) - retentionDays * 86_400.0 : double.MinValue;
-            var removed = RemoveRows(
+            return RemoveRows(
                 "SELECT id, image_name FROM items WHERE pinned = 0 AND (used_at < $cutoff OR id NOT IN (" +
-                "SELECT id FROM items WHERE pinned = 0 ORDER BY used_at DESC LIMIT $max))",
+                "SELECT id FROM items WHERE pinned = 0 ORDER BY used_at DESC LIMIT $max))", true,
                 ("$cutoff", cutoff), ("$max", Math.Max(maxItems, 0)));
-            RemoveOrphanImages();
-            return removed;
         }
     }
 
@@ -300,8 +317,11 @@ public sealed class ClipboardStore : IDisposable
     }
 
     /// 图片记录对应的 PNG 文件完整路径，其他种类返回 null
-    public string? ImagePath(ClipboardItem item) =>
-        item.ImageName is { } name ? Path.Combine(ImagesDirectory, name) : null;
+    public string? ImagePath(ClipboardItem item) => item.ImageName is { } name ? SafeImagePath(name) : null;
+
+    private string? SafeImagePath(string name) =>
+        name.EndsWith(".png", StringComparison.OrdinalIgnoreCase) && name.IndexOfAny(['/', '\\', ':', '\0']) < 0
+            ? Path.Combine(ImagesDirectory, name) : null;
 
     public void Dispose()
     {
@@ -331,51 +351,149 @@ public sealed class ClipboardStore : IDisposable
         try
         {
             System.IO.Directory.CreateDirectory(ImagesDirectory);
+            try
+            {
+                _connection = Connect();
+            }
+            // 只有 SQLite 明确认为文件损坏或不是数据库时才另存。忙碌、权限不足、磁盘故障都保留原状。
+            catch (SqliteException error) when (error.SqliteErrorCode is SQLitePCL.raw.SQLITE_CORRUPT or SQLitePCL.raw.SQLITE_NOTADB)
+            {
+                MoveDamagedFilesAside();
+                System.IO.Directory.CreateDirectory(ImagesDirectory);
+                _connection = Connect();
+            }
+            InitializeSchema();
         }
-        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        catch (Exception error) when (error is SqliteException or IOException or UnauthorizedAccessException)
         {
-            OpenError = "无法创建文件夹：" + error.Message;
-            return;
+            OpenError = error.Message;
+            _connection?.Dispose();
+            _connection = null;
         }
+    }
 
+    private SqliteConnection Connect()
+    {
         var builder = new SqliteConnectionStringBuilder
         {
             DataSource = DatabasePath,
             Mode = SqliteOpenMode.ReadWriteCreate,
-            // 只用一个长期打开的连接，不放进连接池，关掉后文件立即释放
+            // 剪贴板在界面线程上使用，数据库被占用时不能等待默认的 30 秒。
+            DefaultTimeout = 1,
             Pooling = false,
         };
+        // 读写模式可能先清除 WAL 再报 NOTADB，普通只读模式也会重建共享内存索引。
+        // 文件头异常时让 SQLite 在不触碰日志的情况下确认损坏，正常文件仍需连同 WAL 一起读。
+        if (File.Exists(DatabasePath) && (File.Exists(DatabasePath + "-wal") || File.Exists(DatabasePath + "-shm")))
+        {
+            var probeSettings = new SqliteConnectionStringBuilder(builder.ToString()) { Mode = SqliteOpenMode.ReadOnly };
+            Span<byte> header = stackalloc byte[16];
+            using (var file = File.Open(DatabasePath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))
+            {
+                if (file.ReadAtLeast(header, header.Length, throwOnEndOfStream: false) != header.Length
+                    || !header.SequenceEqual("SQLite format 3\0"u8))
+                    probeSettings.DataSource = new Uri(Path.GetFullPath(DatabasePath)).AbsoluteUri + "?immutable=1";
+            }
+            using var probe = new SqliteConnection(probeSettings.ToString());
+            probe.Open();
+            using var check = probe.CreateCommand();
+            check.CommandText = "SELECT COUNT(*) FROM sqlite_master";
+            check.ExecuteScalar();
+        }
         var connection = new SqliteConnection(builder.ToString());
         try
         {
             connection.Open();
-            _connection = connection;
-            Run("PRAGMA journal_mode = WAL");
-            Run("PRAGMA synchronous = NORMAL");
-            Run("CREATE TABLE IF NOT EXISTS items (" +
-                "id INTEGER PRIMARY KEY AUTOINCREMENT, " +
-                "kind TEXT NOT NULL, " +
-                "text TEXT NOT NULL DEFAULT '', " +
-                "image_name TEXT, " +
-                "hash TEXT NOT NULL UNIQUE, " +
-                "source_app TEXT, " +
-                "created_at REAL NOT NULL, " +
-                "used_at REAL NOT NULL, " +
-                "pinned INTEGER NOT NULL DEFAULT 0, " +
-                "byte_size INTEGER NOT NULL DEFAULT 0)");
-            Run("CREATE INDEX IF NOT EXISTS items_order ON items (pinned DESC, used_at DESC)");
-            // 第 2 版：加一列图片里识别出的文字
-            if (Scalar("PRAGMA user_version") is long version && version < 2)
-            {
-                Run("ALTER TABLE items ADD COLUMN recognized_text TEXT");
-                Run("PRAGMA user_version = 2");
-            }
+            // Open 本身不一定读到数据库内容。检查时让异常传回，不能当作没有记录。
+            using var command = connection.CreateCommand();
+            command.CommandText = "SELECT COUNT(*) FROM sqlite_master";
+            command.ExecuteScalar();
+            command.CommandText = "PRAGMA journal_mode = WAL";
+            command.ExecuteNonQuery();
+            return connection;
         }
-        catch (SqliteException error)
+        catch
         {
-            OpenError = error.Message;
             connection.Dispose();
-            _connection = null;
+            throw;
+        }
+    }
+
+    private void InitializeSchema()
+    {
+        using var command = _connection!.CreateCommand();
+        // 删除的内容用零覆盖，避免留在空闲页里。
+        command.CommandText = "PRAGMA synchronous = NORMAL; PRAGMA secure_delete = ON;";
+        command.ExecuteNonQuery();
+        using var transaction = _connection.BeginTransaction();
+        command.Transaction = transaction;
+        command.CommandText = "CREATE TABLE IF NOT EXISTS items (" +
+            "id INTEGER PRIMARY KEY AUTOINCREMENT, " +
+            "kind TEXT NOT NULL, " +
+            "text TEXT NOT NULL DEFAULT '', " +
+            "image_name TEXT, " +
+            "hash TEXT NOT NULL UNIQUE, " +
+            "source_app TEXT, " +
+            "created_at REAL NOT NULL, " +
+            "used_at REAL NOT NULL, " +
+            "pinned INTEGER NOT NULL DEFAULT 0, " +
+            "byte_size INTEGER NOT NULL DEFAULT 0, " +
+            "recognized_text TEXT); " +
+            "CREATE INDEX IF NOT EXISTS items_order ON items (pinned DESC, used_at DESC);";
+        command.ExecuteNonQuery();
+        command.CommandText = "PRAGMA user_version";
+        if (command.ExecuteScalar() is long version && version < 2)
+        {
+            // 兼容旧版迁移在加列后、写入版本号前被中断的情况。
+            command.CommandText = "SELECT count(*) FROM pragma_table_info('items') WHERE name = 'recognized_text'";
+            if (command.ExecuteScalar() is 0L)
+            {
+                command.CommandText = "ALTER TABLE items ADD COLUMN recognized_text TEXT";
+                command.ExecuteNonQuery();
+            }
+            command.CommandText = "PRAGMA user_version = 2";
+            command.ExecuteNonQuery();
+        }
+        // 列不齐时停止，避免下一步自动清理把读不到记录的图片当成孤立文件。
+        command.CommandText = "SELECT " + Columns + ", hash FROM items LIMIT 0";
+        command.ExecuteNonQuery();
+        transaction.Commit();
+    }
+
+    private void MoveDamagedFilesAside()
+    {
+        var stamp = DateTime.Now.ToString("yyyyMMdd-HHmmss-fffffff", CultureInfo.InvariantCulture);
+        var backup = Path.Combine(Directory, DamagedPrefix + stamp + ".sqlite");
+        var images = Path.Combine(Directory, "Images-损坏-" + stamp);
+        // 数据库最后移动。任何一步失败都不新建数据库，也不能用新文件覆盖旧数据。
+        var moved = new Stack<(string From, string To)>();
+        try
+        {
+            foreach (var suffix in new[] { "-wal", "-shm", "-journal" })
+            {
+                if (!Path.Exists(DatabasePath + suffix)) continue;
+                File.Move(DatabasePath + suffix, backup + suffix);
+                moved.Push((DatabasePath + suffix, backup + suffix));
+            }
+            System.IO.Directory.Move(ImagesDirectory, images);
+            moved.Push((ImagesDirectory, images));
+            File.Move(DatabasePath, backup);
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            while (moved.TryPop(out var pair))
+            {
+                try
+                {
+                    if (pair.From == ImagesDirectory) System.IO.Directory.Move(pair.To, pair.From);
+                    else File.Move(pair.To, pair.From);
+                }
+                catch (Exception rollback) when (rollback is IOException or UnauthorizedAccessException)
+                {
+                    // 目标已被占用时保留另存的文件，继续尝试还原其余文件。
+                }
+            }
+            throw new IOException("剪贴板历史损坏，另存失败：" + error.Message, error);
         }
     }
 
@@ -453,21 +571,32 @@ public sealed class ClipboardStore : IDisposable
         Read(sql, ItemFrom, parameters).OfType<ClipboardItem>().ToList();
 
     /// 删除查询出来的记录和对应的图片文件，返回删除条数。只能在锁里调用
-    private int RemoveRows(string sql, params (string Name, object? Value)[] parameters)
+    private int RemoveRows(string sql, bool checkOrphans, params (string Name, object? Value)[] parameters)
     {
-        var victims = Read(sql, reader => (Id: reader.GetInt64(0), ImageName: reader.IsDBNull(1) ? null : reader.GetString(1)), parameters);
-        if (victims.Count == 0 || _connection is null)
-        {
-            return 0;
-        }
+        if (_connection is null) return 0;
+        var ids = new List<long>();
+        var images = new List<string>();
         try
         {
+            // 选择和删除共用写事务。不能沿用 Read 的部分结果，任何一行读取或删除失败都回滚。
             using var transaction = _connection.BeginTransaction();
-            foreach (var victim in victims)
+            using (var select = Command(sql, parameters))
             {
-                using var command = Command("DELETE FROM items WHERE id = $id", ("$id", victim.Id));
-                command.Transaction = transaction;
-                command.ExecuteNonQuery();
+                select.Transaction = transaction;
+                using var reader = select.ExecuteReader();
+                while (reader.Read())
+                {
+                    ids.Add(reader.GetInt64(0));
+                    if (!reader.IsDBNull(1)) images.Add(reader.GetString(1));
+                }
+            }
+            using var delete = Command("DELETE FROM items WHERE id = $id");
+            delete.Transaction = transaction;
+            var idParameter = delete.Parameters.Add("$id", SqliteType.Integer);
+            foreach (var id in ids)
+            {
+                idParameter.Value = id;
+                if (delete.ExecuteNonQuery() != 1) return 0;
             }
             transaction.Commit();
         }
@@ -475,40 +604,39 @@ public sealed class ClipboardStore : IDisposable
         {
             return 0;
         }
-        foreach (var victim in victims)
-        {
-            if (victim.ImageName is { } name)
-            {
-                TryDelete(Path.Combine(ImagesDirectory, name));
-            }
-        }
-        return victims.Count;
+
+        // 只有成功提交后才处理文件。secure_delete 覆盖了数据库里的记录，还需把旧的 WAL 页清掉。
+        if (ids.Count > 0) Run("PRAGMA wal_checkpoint(TRUNCATE)");
+        if (checkOrphans || images.Count > 0) RemoveOrphanImages(checkOrphans ? null : images);
+        return ids.Count;
     }
 
-    /// 删掉数据库里没有引用的图片（比如写完图片还没来得及记录就退出了）。只能在锁里调用
-    private void RemoveOrphanImages()
+    /// 删除单条记录时只检查它的图片。批量清理时也检查意外退出遗留的图片。
+    private void RemoveOrphanImages(List<string>? candidates)
     {
-        if (_connection is null)
-        {
-            return;
-        }
-        var referenced = Read("SELECT image_name FROM items WHERE image_name IS NOT NULL", reader => reader.GetString(0))
-            .ToHashSet(StringComparer.OrdinalIgnoreCase);
-        string[] files;
         try
         {
-            files = System.IO.Directory.GetFiles(ImagesDirectory, "*.png");
-        }
-        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
-        {
-            return;
-        }
-        foreach (var file in files)
-        {
-            if (!referenced.Contains(Path.GetFileName(file)))
+            // 持有写锁期间读取完整的引用集合，再删文件，避免误删另一个连接刚写入的图片。
+            using var transaction = _connection!.BeginTransaction();
+            using var command = Command("SELECT image_name FROM items WHERE image_name IS NOT NULL");
+            command.Transaction = transaction;
+            var referenced = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            using (var reader = command.ExecuteReader())
             {
-                TryDelete(file);
+                while (reader.Read()) referenced.Add(reader.GetString(0));
             }
+            if ((File.GetAttributes(ImagesDirectory) & FileAttributes.ReparsePoint) != 0) return;
+            var names = candidates ?? System.IO.Directory.EnumerateFiles(ImagesDirectory, "*.png")
+                .Select(path => Path.GetFileName(path));
+            foreach (var name in names)
+            {
+                if (!referenced.Contains(name) && SafeImagePath(name) is { } file) TryDelete(file);
+            }
+            transaction.Commit();
+        }
+        catch (Exception error) when (error is SqliteException or IOException or UnauthorizedAccessException)
+        {
+            // 数据库忙碌、引用读不全或文件被占用时，留到下次清理。
         }
     }
 

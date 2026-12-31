@@ -3,9 +3,14 @@ using System.Text.Json.Serialization;
 
 namespace Pop.Core;
 
+public enum AppearanceMode { System, Light, Dark }
+
 /// 设置，存成 %APPDATA%\Pop\settings.json。字段缺了或者写错都用默认值
 public sealed class AppSettings
 {
+    public AppearanceMode Appearance { get; set; }
+    public bool LearnUsage { get; set; } = true;
+
     /// 长按右键唤起 Pop
     public bool Enabled { get; set; } = true;
 
@@ -21,6 +26,8 @@ public sealed class AppSettings
 
     /// 程序名（不带 .exe）到独立圆盘的映射，未配置的应用继承默认圆盘。
     public Dictionary<string, List<string>> AppRings { get; set; } = new(StringComparer.OrdinalIgnoreCase);
+    public RingAppearance RingAppearance { get; set; } = new();
+    public Dictionary<string, RingAppearance> AppRingAppearances { get; set; } = new(StringComparer.OrdinalIgnoreCase);
     /// null 保留旧版 directKinds 的含义，首次编辑规则时才迁移。
     public List<DirectRule>? Rules { get; set; }
     /// null 值表示不使用这个快捷键，缺少条目表示使用默认值。
@@ -131,6 +138,12 @@ public sealed class AppSettings
                     case "triggerexcludedapps" when p.Value.ValueKind == JsonValueKind.Array:
                         settings.TriggerExcludedApps = Strings(p.Value).Select(ApplicationName).Where(n => n.Length > 0).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
                         break;
+                    case "appearance" when p.Value.ValueKind == JsonValueKind.String && Enum.TryParse<AppearanceMode>(p.Value.GetString(), true, out var appearance) && Enum.IsDefined(appearance):
+                        settings.Appearance = appearance;
+                        break;
+                    case "learnusage" when p.Value.ValueKind is JsonValueKind.True or JsonValueKind.False:
+                        settings.LearnUsage = p.Value.GetBoolean();
+                        break;
                     case "enabled" when p.Value.ValueKind is JsonValueKind.True or JsonValueKind.False:
                         settings.Enabled = p.Value.GetBoolean();
                         break;
@@ -142,6 +155,17 @@ public sealed class AppSettings
                         break;
                     case "triggermodifier" when p.Value.ValueKind == JsonValueKind.String && Enum.TryParse<TriggerModifier>(p.Value.GetString(), true, out var modifier) && Enum.IsDefined(modifier):
                         settings.TriggerModifier = modifier;
+                        break;
+                    case "ringappearance" when p.Value.ValueKind == JsonValueKind.Object:
+                        settings.RingAppearance = RingAppearance.Read(p.Value);
+                        break;
+                    case "appringappearances" when p.Value.ValueKind == JsonValueKind.Object:
+                        foreach (var app in p.Value.EnumerateObject())
+                        {
+                            var name = ApplicationName(app.Name);
+                            if (name.Length > 0 && app.Value.ValueKind == JsonValueKind.Object)
+                                settings.AppRingAppearances[name] = RingAppearance.Read(app.Value);
+                        }
                         break;
                     case "apprings" when p.Value.ValueKind == JsonValueKind.Object:
                         foreach (var app in p.Value.EnumerateObject())
@@ -248,6 +272,27 @@ public sealed class AppSettings
 
     public IReadOnlyList<string> SlotsFor(string application) =>
         AppRings.TryGetValue(ApplicationName(application), out var slots) ? slots : RingSlots;
+
+    public RingAppearance AppearanceFor(string application)
+    {
+        var name = ApplicationName(application);
+        if (!AppRings.ContainsKey(name)) return RingAppearance;
+        return AppRingAppearances.TryGetValue(name, out var appearance) ? appearance : new();
+    }
+
+    public void AddApplicationRing(string application)
+    {
+        var name = ApplicationName(application);
+        if (name.Length > 0 && AppRings.TryAdd(name, [.. RingSlots]))
+            AppRingAppearances[name] = RingAppearance.Copy();
+    }
+
+    public void RemoveApplicationRing(string application)
+    {
+        var name = ApplicationName(application);
+        AppRings.Remove(name);
+        AppRingAppearances.Remove(name);
+    }
 
     [JsonIgnore]
     public IReadOnlyList<DirectRule> EffectiveRules => Rules is null ? DirectRule.FromLegacy(DirectKinds) : DirectRule.Normalize(Rules);

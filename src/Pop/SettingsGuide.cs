@@ -68,7 +68,7 @@ internal sealed partial class SettingsWindow
         guide.Closed += (_, _) => app.SettingsChanged -= RefreshHints;
         Step(Symbol.CursorClick24, "01  选择内容，再唤起", trigger,
             Go("GuideOpenTriggers", "调整唤起", "triggers"), Go("GuideOpenShortcuts", "配置快捷键", "shortcuts"));
-        Step(Symbol.Copy24, "02  处理结果", Note("选中算式、颜色等内容时可以直接显示结果，其他内容打开圆盘。结果可复制；提供「替换原文」的工具可写回原选区。复制失败时保留结果供重试。"),
+        Step(Symbol.Copy24, "02  处理结果", Note("选中算式、颜色等内容时可以直接显示结果。选中英文单词后，Ctrl+D 在翻译和离线词典间切换。结果可以复制，支持替换的工具可写回原选区。复制失败时保留结果供重试。"),
             Go("GuideOpenRules", "调整直达规则", "rules"));
         Step(Symbol.ClipboardTextLtr24, "03  找回内容与调整偏好", clipboard,
             Go("GuideOpenClipboard", "剪贴板设置", "clipboard"), Go("GuideOpenBackup", "备份与迁移", "backup"));

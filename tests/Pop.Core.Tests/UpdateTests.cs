@@ -315,3 +315,19 @@ public sealed class UpdatePackageTests : IDisposable
         Assert.Equal("new", File.ReadAllText(exe));
     }
 }
+
+public class UpdateNotesTests
+{
+    [Fact]
+    public void UpdatesMatchChannelAndPreserveAllIntermediateNotesOnce()
+    {
+        ReleaseInfo Release(string tag) => new(SemVersion.Parse(tag), tag, "- 新功能\r\n\r\n## 安装\r\n下载", tag.Contains("beta"), "", "", "");
+        var feed = new[] { Release("0.23.2"), Release("0.24.1-beta.1"), Release("0.23.1"), Release("0.24.0"), Release("0.24.0") };
+        var current = SemVersion.Parse("0.23.1");
+        var stable = ReleaseFeed.Updates(feed, current, false);
+        Assert.Equal(["0.24.0", "0.23.2"], stable.Select(r => r.Tag));
+        Assert.Equal("•  新功能", stable[0].Changes);
+        Assert.Equal(ReleaseFeed.PickUpdate(feed, current, false), stable[0]);
+        Assert.Equal("0.24.1-beta.1", ReleaseFeed.Updates(feed, current, true)[0].Tag);
+    }
+}

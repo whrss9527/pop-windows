@@ -52,7 +52,7 @@ internal sealed partial class SettingsWindow
             var name = AppSettings.ApplicationName(input);
             if (name.Length is 0 or > 128 || name.Any(c => !char.IsLetterOrDigit(c) && c is not ('-' or '_' or '.' or ' ')))
             { message.Text = "请输入程序名，例如 Code.exe"; return; }
-            Update(s => { if (!s.AppRings.ContainsKey(name)) s.AppRings[name] = [.. s.RingSlots]; });
+            Update(s => s.AddApplicationRing(name));
             ringApplication = name; ShowPage(false);
         }
         var add = ActionButton("添加", Symbol.Add24, () => Add(appName.Text));
@@ -75,7 +75,7 @@ internal sealed partial class SettingsWindow
             management.Children.Add(Card(Symbol.ArrowReset24, "改用默认圆盘", "删除当前应用的独立布局，其他应用不受影响",
                 ActionButton("使用默认", null, () =>
                 {
-                    var name = ringApplication; Update(s => s.AppRings.Remove(name)); ringApplication = null; ShowPage(false);
+                    var name = ringApplication; Update(s => s.RemoveApplicationRing(name)); ringApplication = null; ShowPage(false);
                 })));
         var manage = new Expander { Header = "管理应用圆盘", Content = management, Margin = new Thickness(0, 4, 0, 12) };
         page.Children.Add(SearchTarget("app-ring", manage, () => manage.IsExpanded = true));
@@ -87,6 +87,25 @@ internal sealed partial class SettingsWindow
         page.Children.Add(SearchTarget("enabled", Card(Symbol.CursorClick24, "鼠标唤起", "暂停鼠标唤起时，已经设置的全局快捷键仍可使用",
             Toggle(Settings.Enabled, v => Update(s => s.Enabled = v)))));
         page.Children.Add(SearchTarget("startup", StartupCard()));
+        var appearance = new ComboBox { MinWidth = 135, ItemsSource = new[] { "跟随系统", "浅色", "深色" },
+            SelectedIndex = (int)Settings.Appearance };
+        appearance.SelectionChanged += (_, _) =>
+        {
+            if (appearance.SelectedIndex >= 0) Update(s => s.Appearance = (AppearanceMode)appearance.SelectedIndex);
+        };
+        page.Children.Add(SearchTarget("appearance", Card(Symbol.WeatherMoon24, "应用外观", "设置窗口、圆盘、列表和卡片使用同一外观", appearance)));
+        var clear = ActionButton("清空记录", Symbol.Delete24, () =>
+        {
+            app.Usage.Clear();
+            if (!app.SaveUsage()) _ = ShowMessage("未能清空本机文件", "记录已从内存清空。请检查文件是否被占用，然后重试清空。");
+            else ShowPage(false);
+        });
+        clear.IsEnabled = app.Usage.HasRecords;
+        page.Children.Add(SearchTarget("usage", Group(null, [
+            Row(Symbol.DataPie24, "常用功能排序", "在「全部功能」顶部显示处理这类内容时常用的功能",
+                Toggle(Settings.LearnUsage, value => Update(s => s.LearnUsage = value))),
+            Row(Symbol.History24, "本机使用记录", "仅保存功能、内容类型、次数和时间，不保存选中文字，不随设置导出", clear),
+        ])));
         page.Children.Add(Section("操作方式"));
         page.Children.Add(Card(Symbol.CursorClick24, "唤起", "长按右键、修饰键右键或中键，选择适合自己的操作方式",
             ActionButton("设置唤起", null, () => Navigate("triggers"))));

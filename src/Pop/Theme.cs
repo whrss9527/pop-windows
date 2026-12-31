@@ -1,6 +1,7 @@
 using System.Windows;
 using System.Windows.Media;
 using Microsoft.Win32;
+using Pop.Core;
 
 namespace Pop;
 
@@ -51,11 +52,14 @@ internal sealed record Theme(
     /// 浮窗四周留给阴影的空白（DIP）
     public const double ShadowPad = 24;
 
+    public static AppearanceMode Preference { get; set; }
+
     public static bool SystemIsDark()
     {
         var forced = Environment.GetEnvironmentVariable("POP_APPEARANCE");
         if (forced == "dark") return true;
         if (forced == "light") return false;
+        if (Preference != AppearanceMode.System) return Preference == AppearanceMode.Dark;
         try
         {
             using var key = Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize");

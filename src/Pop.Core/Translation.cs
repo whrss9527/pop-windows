@@ -465,21 +465,15 @@ public sealed partial class Translator(HttpClient http, Func<DateTimeOffset>? cl
 public static class TranslationCards
 {
     public static CardContent Loading(string original, string to) => new(
-        "翻译", [], Body: "正在翻译…", Source: Preview(original), Icon: "Translate24", Loading: true,
+        "翻译", [], Body: "正在翻译…", Source: original, Icon: "Translate24", Loading: true,
         Caption: $"翻译成{Languages.Name(to)}");
 
     public static CardContent Result(string original, TranslationResult result) => new(
-        "翻译", [], Body: result.Text, Replacement: result.Text, Source: Preview(original), Icon: "Translate24",
+        "翻译", [], Body: result.Text, Replacement: result.Text, Source: original, Icon: "Translate24",
         Caption: $"{(result.From.Length > 0 ? Languages.Name(result.From) : "自动检测")} → {Languages.Name(result.To)} · {result.Provider}",
         Links: [new CardLink("在浏览器中打开", Translator.BrowserUrl(original, result.To))]);
 
     public static CardContent Failed(string original, string to, string message) => new(
-        "翻译", [], Body: message, Source: Preview(original), Icon: "Translate24",
+        "翻译", [], Body: message, Source: original, Icon: "Translate24",
         Links: [new CardLink("在浏览器中打开", Translator.BrowserUrl(original, to))]);
-
-    private static string Preview(string text)
-    {
-        var flat = string.Join(" ", text.Split((char[])['\r', '\n', '\t'], StringSplitOptions.RemoveEmptyEntries)).Trim();
-        return flat.Length > 160 ? flat[..160] + "…" : flat;
-    }
 }
