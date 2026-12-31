@@ -1,4 +1,5 @@
 using System.IO.Compression;
+using System.Text;
 
 namespace Pop.Core;
 
@@ -7,14 +8,94 @@ public sealed record DictionaryEntry(string Word, string Phonetic, string[] Sens
     public string Text => Word + (Phonetic.Length > 0 ? $"  /{Phonetic}/" : "") + "\n" + string.Join("\n", Senses);
 }
 
-/// 按词头前两个字母分块读取内置词库。每次查词使用自己的流，关闭卡片后不保存选区或查询记录。
+/// 只缓存内置词库里的原始数据和行位置，不保留选区、候选词或查询结果。
 public static class LocalDictionary
 {
+    // 压缩包的目录只读一次，缓存大小由词库本身限定。各分块共用一条流，只在首次解压时串行。
+    private static class Index
+    {
+        private static readonly ZipArchive Archive = new(typeof(LocalDictionary).Assembly.GetManifestResourceStream("Pop.English")!);
+        // 首字母 a..z，次字母为空或 a..z。命中时不必截取字符串，也不用再次读取压缩包目录。
+        private static readonly Block?[] Blocks = new Block?[26 * 27];
+        private static readonly SemaphoreSlim Reader = new(1, 1);
+
+        internal static Block? Get(string candidate, CancellationToken token)
+        {
+            if (!char.IsAsciiLetter(candidate[0])) return null;
+            int first = char.ToLowerInvariant(candidate[0]) - 'a';
+            int second = candidate.Length > 1 && char.IsAsciiLetter(candidate[1]) ? char.ToLowerInvariant(candidate[1]) - 'a' + 1 : 0;
+            ref var block = ref Blocks[first * 27 + second];
+            if (Volatile.Read(ref block) is { } ready) return ready;
+            Reader.Wait(token);
+            try
+            {
+                token.ThrowIfCancellationRequested();
+                if (block is not null) return block;
+                var key = candidate[..(second == 0 ? 1 : 2)].ToLowerInvariant();
+                if (Archive.GetEntry(key) is not { } entry) return null;
+                var data = Block.Load(entry, token);
+                token.ThrowIfCancellationRequested();
+                Volatile.Write(ref block, data);
+                return data;
+            }
+            finally
+            {
+                Reader.Release();
+            }
+        }
+    }
+
+    // make-dictionary.py 按词头排序。直接在 UTF-8 数据上二分查找，只把命中行解码成字符串。
+    private sealed class Block(byte[] data, int[] starts)
+    {
+        public static Block Load(ZipArchiveEntry entry, CancellationToken token)
+        {
+            using var stream = entry.Open();
+            var bytes = new byte[checked((int)entry.Length)];
+            for (int offset = 0; offset < bytes.Length; offset += 8192)
+            {
+                token.ThrowIfCancellationRequested();
+                stream.ReadExactly(bytes.AsSpan(offset, Math.Min(8192, bytes.Length - offset)));
+            }
+            var lines = new int[bytes.AsSpan().Count((byte)'\n') + 1];
+            for (int i = 1; i < lines.Length; i++)
+            {
+                int start = lines[i - 1];
+                lines[i] = start + bytes.AsSpan(start).IndexOf((byte)'\n') + 1;
+            }
+            return new Block(bytes, lines);
+        }
+
+        public DictionaryEntry? Find(string candidate)
+        {
+            // 源词库限制为 60 个 Unicode 字符，每个最多占 4 个字节。
+            Span<byte> query = stackalloc byte[60 * 4];
+            if (!Encoding.UTF8.TryGetBytes(candidate, query, out int length)) return null;
+            int lo = 0, hi = starts.Length - 1;
+            while (lo <= hi)
+            {
+                int mid = lo + (hi - lo) / 2;
+                int end = mid + 1 == starts.Length ? data.Length : starts[mid + 1] - 1;
+                var row = data.AsSpan(starts[mid], end - starts[mid]);
+                int tab = row.IndexOf((byte)'\t');
+                int comparison = row[..tab].SequenceCompareTo(query[..length]);
+                if (comparison < 0) lo = mid + 1;
+                else if (comparison > 0) hi = mid - 1;
+                else
+                {
+                    var fields = row[(tab + 1)..];
+                    int split = fields.IndexOf((byte)'\t');
+                    return new(candidate, Encoding.UTF8.GetString(fields[..split]),
+                        Encoding.UTF8.GetString(fields[(split + 1)..]).Split("\\n", StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries));
+                }
+            }
+            return null;
+        }
+    }
+
     public static DictionaryEntry[] Find(LookupSelection selection, int? part, CancellationToken token = default)
     {
         token.ThrowIfCancellationRequested();
-        using var stream = typeof(LocalDictionary).Assembly.GetManifestResourceStream("Pop.English")!;
-        using var archive = new ZipArchive(stream);
         var attempted = new HashSet<string>();
         DictionaryEntry? FindWord(IEnumerable<string> candidates)
         {
@@ -22,17 +103,9 @@ public static class LocalDictionary
             {
                 token.ThrowIfCancellationRequested();
                 if (candidate.Length == 0 || !attempted.Add(candidate)) continue;
-                var key = candidate[..(candidate.Length > 1 && char.IsAsciiLetter(candidate[1]) ? 2 : 1)].ToLowerInvariant();
-                if (archive.GetEntry(key) is not { } block) continue;
-                using var reader = new StreamReader(block.Open());
-                var prefix = candidate + "\t";
-                while (reader.ReadLine() is { } row)
-                {
-                    token.ThrowIfCancellationRequested();
-                    if (!row.StartsWith(prefix, StringComparison.Ordinal)) continue;
-                    var fields = row.Split('\t');
-                    return new(candidate, fields[1], fields[2].Split("\\n", StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries));
-                }
+                var match = Index.Get(candidate, token)?.Find(candidate);
+                token.ThrowIfCancellationRequested();
+                if (match is not null) return match;
             }
             return null;
         }
@@ -41,6 +114,7 @@ public static class LocalDictionary
         var entries = new List<DictionaryEntry>();
         foreach (var piece in part is int index ? new[] { selection.Parts[index] } : selection.Parts)
         {
+            token.ThrowIfCancellationRequested();
             var stem = piece.Trim('0', '1', '2', '3', '4', '5', '6', '7', '8', '9');
             if (LookupSelection.Parse(stem) is not { } word) continue;
             if (FindWord(word.Candidates.Prepend(piece)) is { } match) entries.Add(match);

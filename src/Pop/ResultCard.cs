@@ -25,6 +25,7 @@ internal sealed partial class ResultCard : OverlayWindow
     private Frost.Shot? shot;
     private (int X, int Y) anchor;
     private bool toast;
+    private int presentation;
 
     /// 点了「复制」按钮或者某一行
     public event Func<string, bool>? CopyRequested;
@@ -99,6 +100,7 @@ internal sealed partial class ResultCard : OverlayWindow
         IsVisibleChanged += (_, _) =>
         {
             if (IsVisible) return;
+            scrollableLookup = null;
             PrimaryText = null; copyButton = null; copyPreviewTruncated = false; CopyFailed = false; primaryCopyFailed = false;
             shownContent = null; reading = null; cardScroller = null; readingTitle = "";
             root.Children.Clear(); shot = null;
@@ -122,6 +124,7 @@ internal sealed partial class ResultCard : OverlayWindow
         copyPreviewTruncated = false;
         copyButton = null;
         readingActionsEnabled = true;
+        scrollableLookup = null;
         shownContent = content; reading = null; readingTitle = ""; resultsPage = 0;
         PrimaryText = content.Loading ? null : content.PrimaryText;
         copyPreviewTruncated = PrimaryText?.Length > ResultPreview.BodyCharacters;
@@ -138,6 +141,7 @@ internal sealed partial class ResultCard : OverlayWindow
         MarkShowing();
         PrimaryText = null;
         readingActionsEnabled = false;
+        scrollableLookup = null;
         shownContent = null; reading = null; cardScroller = null; readingTitle = "";
         copyButton = null;
         CopyFailed = false;
@@ -296,13 +300,30 @@ internal sealed partial class ResultCard : OverlayWindow
             Margin = new Thickness(-8, 0, -4, 0),
         };
         cardScroller = scroller;
-        panel.Children.Add(scroller);
-
+        TextBlock? scrollHint = null;
         if (content.Lookup is { } page)
         {
+            // 释义滚动时保留工具栏，切词、重试无需先返回顶部。
+            if (page.ShowDictionary) panel.MinWidth = 360;
             var controls = LookupControls(page, theme);
-            if (controls.Children.Count > 0) scrollContent.Children.Add(controls);
+            if (controls.Children.Count > 0) panel.Children.Add(controls);
+            if (page.Dictionary)
+            {
+                var hint = new TextBlock
+                {
+                    Text = "PgUp / PgDn 翻页", FontSize = Theme.Caption, VerticalAlignment = VerticalAlignment.Center,
+                    Foreground = theme.Brush(theme.SecondaryText), Visibility = Visibility.Collapsed,
+                };
+                scroller.ScrollChanged += (_, _) =>
+                {
+                    if (cardScroller != scroller || !ReferenceEquals(ActiveLookup, page)) return;
+                    scrollableLookup = scroller.ScrollableHeight > 0 ? page : null;
+                    hint.Visibility = scrollableLookup is null ? Visibility.Collapsed : Visibility.Visible;
+                };
+                scrollHint = hint;
+            }
         }
+        panel.Children.Add(scroller);
         if (content.Loading)
         {
             var loading = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 12, 0, 4) };
@@ -375,6 +396,11 @@ internal sealed partial class ResultCard : OverlayWindow
             };
             DockPanel.SetDock(button, Dock.Left);
             footer.Children.Add(button);
+        }
+        if (scrollHint is not null)
+        {
+            DockPanel.SetDock(scrollHint, Dock.Left);
+            footer.Children.Add(scrollHint);
         }
         var buttons = new StackPanel { Orientation = Orientation.Horizontal };
         if (!content.Loading && content.Replacement is { } replacement)
@@ -514,13 +540,14 @@ internal sealed partial class ResultCard : OverlayWindow
     {
         MarkShowing();
         root.BeginAnimation(OpacityProperty, null);
+        var revision = ++presentation;
         var (work, monitorScale) = Native.MonitorAt(x, y);
         body.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
         var availableHeight = Math.Min(MaxCardHeight, (work.Bottom - work.Top) / monitorScale - 2 * Theme.ShadowPad - 12);
         if (VerificationHeightLimit is { } verification) availableHeight = Math.Min(availableHeight, verification);
         if (cardScroller is not null && body.DesiredSize.Height > availableHeight)
         {
-            cardScroller.MaxHeight = Math.Max(48, cardScroller.MaxHeight - (body.DesiredSize.Height - availableHeight));
+            cardScroller.MaxHeight = Math.Max(48, cardScroller.DesiredSize.Height - (body.DesiredSize.Height - availableHeight));
             body.InvalidateMeasure();
             body.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
         }
@@ -566,7 +593,11 @@ internal sealed partial class ResultCard : OverlayWindow
         root.BeginAnimation(OpacityProperty, null);
         root.Opacity = 0;
         Show();
-        Dispatcher.BeginInvoke(() => PlacePhysical(left - pad, top - pad, w + 2 * pad, h + 2 * pad), System.Windows.Threading.DispatcherPriority.Loaded);
+        // 早先的加载卡片可能尚未执行 Loaded，此时只能按最新结果的大小定位。
+        Dispatcher.BeginInvoke(() =>
+        {
+            if (revision == presentation && IsVisible) PlacePhysical(left - pad, top - pad, w + 2 * pad, h + 2 * pad);
+        }, System.Windows.Threading.DispatcherPriority.Loaded);
 
         scale.CenterX = Theme.ShadowPad + (right ? 0 : width);
         scale.CenterY = Theme.ShadowPad + (below ? 0 : height);

@@ -192,6 +192,35 @@ internal static class Demo
                     card.ShowResult(x, y, content);
                     await Wait(500);
                     Shot(name);
+                    if (name == "card-dictionary" && content.Lookup is { } dictionary)
+                    {
+                        var longEntry = new DictionaryEntry("example", "", Enumerable.Repeat("n. 示例，例子", 40).ToArray());
+                        var longPage = dictionary with { Entries = [longEntry] };
+                        card.VerificationHeightLimit = 400;
+                        card.ShowResult(x, y, content with { Lookup = longPage, Body = longEntry.Text });
+                        await Wait(280);
+                        var control = FindLookup(card);
+                        if (control is null || card.ScrollableLookup != longPage || card.Height > 400 + Theme.ShadowPad * 2 + 1)
+                            throw new InvalidOperationException("小屏词典没有保留切换栏或可滚动区域");
+                        var origin = control.PointToScreen(new Point());
+                        card.ScrollLookup(longPage, true);
+                        await Wait(220);
+                        if (card.BodyScrollOffset <= 0 || control.PointToScreen(new Point()) != origin ||
+                            card.PrimaryText != longEntry.Text || AutomationProperties.GetAcceleratorKey(control) != "Ctrl+2")
+                            throw new InvalidOperationException("滚动释义时切换栏移动、丢失快捷键或复制内容变化");
+                        Shot("card-dictionary-scrolled");
+                        card.ScrollLookup(longPage, false);
+                        await Wait(220);
+                        if (card.BodyScrollOffset > 0.5) throw new InvalidOperationException("词典翻页未返回顶部");
+
+                        static FrameworkElement? FindLookup(DependencyObject parent)
+                        {
+                            if (parent is FrameworkElement element && AutomationProperties.GetAutomationId(element) == "lookup-Part2") return element;
+                            for (var i = 0; i < VisualTreeHelper.GetChildrenCount(parent); i++)
+                                if (FindLookup(VisualTreeHelper.GetChild(parent, i)) is { } found) return found;
+                            return null;
+                        }
+                    }
                     if (name == "card-identifier" && content.Lookup is { } page)
                     {
                         int requests = 0;

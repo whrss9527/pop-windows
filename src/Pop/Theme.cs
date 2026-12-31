@@ -132,10 +132,16 @@ internal sealed record Theme(
         return fallback;
     }
 
+    // 多个透明浮窗重复使用相同的颜色。只复用冻结的画刷，限制取色器等动态颜色的占用。
+    [ThreadStatic] private static Dictionary<Color, SolidColorBrush>? brushes;
     public SolidColorBrush Brush(Color color)
     {
-        var brush = new SolidColorBrush(color);
+        var cache = brushes ??= new();
+        if (cache.TryGetValue(color, out var brush)) return brush;
+        brush = new SolidColorBrush(color);
         brush.Freeze();
+        if (cache.Count >= 96) cache.Clear();
+        cache.Add(color, brush);
         return brush;
     }
 

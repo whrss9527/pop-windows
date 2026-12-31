@@ -87,6 +87,24 @@ public sealed class RingAppearanceTests
         Assert.Null(corner.HitTest(28, 28, corner.VisibleLimit, 38));
     }
 
+    [Fact]
+    public void ArcCrossingTwelveOClockKeepsItsOuterButtonsInsideTheInset()
+    {
+        // 半个按钮加上留白恰好 57 DIP。跨过正上方后，角度采样须与实际绘制一致。
+        var style = new RingAppearance { Shape = RingButtonShape.Circle, Scale = 1.5 };
+        var layout = RingLayout.At(new Rect(0, 0, 1920, 1080), 57, 529, count: 7, appearance: style);
+        Assert.Equal(6, layout.VisibleLimit);
+        Assert.Equal(361, layout.Angle(0, 6), 8);
+        Assert.Equal(540, layout.Angle(5, 6), 8);
+        for (var i = 0; i < 6; i++)
+        {
+            var (dx, dy) = layout.Center(i, 6);
+            Assert.True(57 + dx - layout.ButtonWidth / 2 >= 6);
+            Assert.Equal(i, layout.HitTest(dx, dy, 6, RingLayout.HubRadius));
+        }
+        Assert.Null(layout.HitTest(-100, 0, 6, RingLayout.HubRadius));
+    }
+
     [Theory]
     [InlineData(RingButtonShape.Circle)]
     [InlineData(RingButtonShape.RoundedRectangle)]
