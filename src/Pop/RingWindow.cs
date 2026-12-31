@@ -14,7 +14,7 @@ namespace Pop;
 /// 圆盘和靠边的弧形菜单共用一张屏幕快照，按按钮轮廓一次裁剪、模糊。
 internal sealed class RingWindow : OverlayWindow
 {
-    public const double DeadRadius = 38;
+    public const double DeadRadius = RingLayout.HubRadius;
     private const double Pad = Theme.ShadowPad;
     private readonly Canvas canvas = new();
     private readonly ScaleTransform scale = new();
@@ -31,6 +31,7 @@ internal sealed class RingWindow : OverlayWindow
     private ActionAvailability? availability;
     private string summary = "";
     private int? highlighted;
+    private (int X, int Y)? keyboardPointer;
     private Theme theme = Theme.Current();
     private double centerX, centerY;
     private bool compactHub;
@@ -57,6 +58,7 @@ internal sealed class RingWindow : OverlayWindow
             content = null;
             availability = null;
             status.Text = summary = "";
+            AutomationProperties.SetName(status, "");
         };
     }
 
@@ -87,6 +89,7 @@ internal sealed class RingWindow : OverlayWindow
         content = null;
         availability = null;
         highlighted = KeyboardSelection = null;
+        keyboardPointer = null;
         summary = "读取中…";
         theme = Theme.Current();
         appearance = style ?? new();
@@ -175,6 +178,15 @@ internal sealed class RingWindow : OverlayWindow
 
     public void Highlight(int? index, bool keyboard = false)
     {
+        // 窗口移动、动画和视觉树变化也会让 WPF 重新派发 MouseMove。
+        // 键盘选择后，只有屏幕上的指针实际移动才把高亮交回鼠标。
+        if (keyboard)
+            keyboardPointer = Native.GetCursorPos(out var point) ? (point.X, point.Y) : null;
+        else if (keyboardPointer is { } origin)
+        {
+            if (Native.GetCursorPos(out var cursor) && origin == (cursor.X, cursor.Y)) return;
+            keyboardPointer = null;
+        }
         KeyboardSelection = keyboard ? index : null;
         if (index == highlighted) return;
         var previous = highlighted;
@@ -215,8 +227,11 @@ internal sealed class RingWindow : OverlayWindow
 
         if (status.Parent is Panel old) old.Children.Remove(status);
         var hubBox = new Grid { Width = hub.Width, Height = hub.Height };
-        if (compactHub) hubBox.Children.Add(Icons.Make("Dismiss24", 14, theme.Brush(theme.SecondaryText)));
-        else hubBox.Children.Add(status);
+        // 贴边时保留同一个读屏区域，只在原有的取消按钮内显示关闭符号。
+        status.Width = compactHub ? hub.Width : 72;
+        status.FontSize = compactHub ? Theme.BodyLarge : Theme.Caption;
+        status.LineHeight = compactHub ? 22 : 17;
+        hubBox.Children.Add(status);
         Place(hubBox, hub);
 
         var circle = appearance.Shape == RingButtonShape.Circle;
@@ -284,10 +299,11 @@ internal sealed class RingWindow : OverlayWindow
             text = Overflow(i) ? "更多功能" : labels[i].Title.Text;
             if (content is not null && !IsAvailable(i)) text += "\n" + RingNavigation.UnavailableHint(items[i], content);
         }
-        status.Text = text;
+        status.Text = compactHub ? "×" : text;
+        AutomationProperties.SetName(status, compactHub && highlighted is null ? "取消" : text);
         status.Foreground = theme.Brush(highlighted is null ? theme.SecondaryText : theme.Text);
         status.FontWeight = highlighted is null ? FontWeights.Normal : FontWeights.Medium;
-        if (!compactHub && IsVisible && AutomationPeer.ListenerExists(AutomationEvents.LiveRegionChanged))
+        if (IsVisible && AutomationPeer.ListenerExists(AutomationEvents.LiveRegionChanged))
             UIElementAutomationPeer.CreatePeerForElement(status)?.RaiseAutomationEvent(AutomationEvents.LiveRegionChanged);
     }
 

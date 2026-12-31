@@ -16,7 +16,9 @@ public sealed record RingLayout(double StartAngle, double Span, int VisibleLimit
 
     public int? HitTest(double dx, double dy, int count, double deadRadius)
     {
-        if (count <= 0 || dx * dx + dy * dy < deadRadius * deadRadius) return null;
+        // 可见圆心（含边线）始终属于取消区，避免旧调用传入较小半径后误触。
+        deadRadius = Math.Max(HubRadius, deadRadius);
+        if (count <= 0 || dx * dx + dy * dy <= deadRadius * deadRadius) return null;
         // 按钮外角可能跨扇区；直接点在按钮上时以看到的格子为准。
         for (var i = 0; i < count; i++)
         {

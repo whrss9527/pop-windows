@@ -73,6 +73,20 @@ public sealed class RingAppearanceTests
             ContentClassifier.Classify("https://example.org/"), id => id != "open"));
     }
 
+    [Fact]
+    public void ReleasingInsideVisibleHubOrOnItsOutlineAlwaysCancels()
+    {
+        var full = RingLayout.Full(6, new());
+        Assert.Null(full.HitTest(0, -40, 6, 38));
+        Assert.Null(full.HitTest(0, -RingLayout.HubRadius, 6, 38));
+        Assert.Equal(0, full.HitTest(0, -RingLayout.HubRadius - 1, 6, 38));
+        Assert.Null(full.HitTest(0, -48, 6, 50));
+
+        var corner = RingLayout.At(new Rect(0, 0, 1920, 1080), 0, 0);
+        Assert.True(corner.IsArc);
+        Assert.Null(corner.HitTest(28, 28, corner.VisibleLimit, 38));
+    }
+
     [Theory]
     [InlineData(RingButtonShape.Circle)]
     [InlineData(RingButtonShape.RoundedRectangle)]

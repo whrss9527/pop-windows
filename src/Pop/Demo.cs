@@ -473,6 +473,11 @@ internal static class Demo
                 var twelve = RingItems.Build(Actions.BuiltIn.Take(11).Select(a => a.Id).Append("all"));
                 ring.ShowAt(x, y, twelve);
                 ring.SetContent(ContentClassifier.Classify("测试内容"), twelve);
+                // 动画改变命中区域时，WPF 会在指针没动的情况下重新发送 MouseMove。
+                ring.Highlight(1, keyboard: true);
+                ring.Highlight(null);
+                if (ring.KeyboardSelection != 1 || ring.Highlighted != 1)
+                    throw new InvalidOperationException("鼠标静止时丢失了方向键选择");
                 await Wait(400); Shot("ring-twelve"); ring.Dismiss(); await Wait(160);
                 ring.ShowAt((int)work.Left + 4, (int)work.Top + 4, twelve);
                 await Wait(400); Shot("ring-corner");
